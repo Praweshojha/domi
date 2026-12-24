@@ -3097,3 +3097,41 @@ a, button, .project-row, .play-entry, .xcard, .chip-btn, .mode-pill {
   .instrument-copy { order: 2; }
   .instrument-stage { order: 1; }
 }
+
+/* <picture> wrapper inside the cutout frames must fill its container,
+   otherwise the inner <img> resolves its % height against an inline box
+   and the top of the cutouts gets clipped. */
+.hero-portrait-frame picture,
+.about-portrait-frame picture,
+.play-collage picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.about-portrait-frame picture {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 96%;
+}
+.about-portrait-frame picture img {
+  position: static;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+/* Through my lens collage: show the two cutouts fully (heads included) */
+.play-entry--gallery .play-collage--duo {
+  height: 82%;
+  width: 50%;
+  right: 1%;
+  bottom: 0;
+}
+.play-entry--gallery .play-collage--duo span:nth-child(1) { width: 47%; height: 88%; left: 0; top: 12%; }
+.play-entry--gallery .play-collage--duo span:nth-child(2) { width: 47%; height: 98%; left: 44%; top: 2%; }
+@media (max-width: 900px) {
+  .play-entry--gallery .play-collage--duo { width: 56%; height: 46%; right: -8px; bottom: 0; }
+  .play-entry--gallery .play-collage--duo span:nth-child(1) { width: 47%; height: 90%; left: 0; top: 10%; }
+  .play-entry--gallery .play-collage--duo span:nth-child(2) { width: 47%; height: 100%; left: 44%; top: 0; }
+}
