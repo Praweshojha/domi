@@ -1,9 +1,9 @@
-﻿/* ==========================================================================
-   PRAWESH OJHA â€” LAZY ENGINE LOADER
+/* ==========================================================================
+   PRAWESH OJHA — LAZY ENGINE LOADER
    Loads heavy 3D / map engines only when they are actually needed:
-     â€¢ Globe (Three.js + earth_globe.js)  â†’ when the instrument nears the viewport
-     â€¢ Live Map (MapLibre + earth_live.js) â†’ on first map click / style click
-     â€¢ Workstation (OrbitControls + GLTFLoader + workstation.js) â†’ on demand
+     • Globe (Three.js + earth_globe.js)  → when the instrument nears the viewport
+     • Live Map (MapLibre + earth_live.js) → on first map click / style click
+     • Workstation (OrbitControls + GLTFLoader + workstation.js) → on demand
    Keeps initial load light on phones (no WebGL/map work until asked).
    ========================================================================== */
 (function () {
