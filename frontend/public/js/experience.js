@@ -188,17 +188,18 @@
     let particles = [];
     let rafId = null;
     let running = true;
+    let visible = true;
     let mouseX = 0, mouseY = 0;
 
     const resize = () => {
       const rect = canvas.parentElement.getBoundingClientRect();
       w = rect.width; h = rect.height;
       // Cap DPR harder on phones — 2.5-3x screens otherwise burn fill-rate for tiny dots
-      dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 1.75);
+      dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.75);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = clamp(Math.floor((w * h) / (lowPower ? 34000 : 26000)), lowPower ? 18 : 28, lowPower ? 45 : 80);
+      const count = clamp(Math.floor((w * h) / (lowPower ? 42000 : 26000)), lowPower ? 12 : 28, lowPower ? 28 : 80);
       particles = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
@@ -212,7 +213,8 @@
     };
 
     const draw = () => {
-      if (!running) return;
+      rafId = null;
+      if (!running || !visible || document.hidden) return;
       ctx.clearRect(0, 0, w, h);
       const t = performance.now() * 0.001;
       for (const p of particles) {
@@ -230,23 +232,42 @@
       rafId = requestAnimationFrame(draw);
     };
 
+    const kick = () => {
+      if (!rafId && running && visible && !document.hidden) rafId = requestAnimationFrame(draw);
+    };
+
     resize();
-    draw();
+    kick();
 
     let resizeTimer = null;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(resize, 180);
+      resizeTimer = setTimeout(() => { resize(); kick(); }, 180);
     });
-    window.addEventListener('mousemove', (e) => {
-      mouseX = (e.clientX / window.innerWidth) * 2 - 1;
-      mouseY = (e.clientY / window.innerHeight) * 2 - 1;
-    }, { passive: true });
+    if (!isTouch) {
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+        mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+      }, { passive: true });
+    }
     document.addEventListener('visibilitychange', () => {
       running = !document.hidden;
-      if (running) draw();
-      else if (rafId) cancelAnimationFrame(rafId);
+      if (running) kick();
+      else if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     });
+
+    // Stop drawing entirely while the hero is scrolled out of view (phones / long pages)
+    if ('IntersectionObserver' in window) {
+      const heroEl = canvas.closest('.hero') || canvas;
+      const hio = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          visible = entry.isIntersecting;
+          if (visible) kick();
+          else if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        });
+      }, { threshold: 0.01 });
+      hio.observe(heroEl);
+    }
   }
 
   /* ==========================================================================
@@ -375,18 +396,32 @@
     }, 250);
     setTimeout(() => { playHero(); clearInterval(heroPoll); }, 5000);
 
-    // Cursive marquee: infinite horizontal loop, scroll-velocity reactive
+    // Cursive marquee: infinite horizontal loop, scroll-velocity reactive.
+    // On touch / small screens it runs as a pure CSS keyframe animation instead of a
+    // GSAP ticker tween (compositor-only, no JS work per frame while scrolling).
     const track = qs('#hero-marquee-track');
     if (track) {
-      const marquee = gsap.to(track, { xPercent: -50, duration: 38, ease: 'none', repeat: -1 });
-      let resetTween = null;
-      window.addEventListener('scroll', () => {
-        const v = Math.min(3.5, 1 + Math.abs(window.scrollY - (window.__lastY || 0)) * 0.04);
-        window.__lastY = window.scrollY;
-        gsap.to(marquee, { timeScale: v, duration: 0.25, overwrite: true });
-        if (resetTween) resetTween.kill();
-        resetTween = gsap.to(marquee, { timeScale: 1, duration: 1.2, delay: 0.15, ease: 'power2.out' });
-      }, { passive: true });
+      if (lowPower) {
+        track.classList.add('marquee-css');
+      } else {
+        const marquee = gsap.to(track, { xPercent: -50, duration: 38, ease: 'none', repeat: -1 });
+        let resetTween = null;
+        let lastY = 0;
+        let rafPending = false;
+        window.addEventListener('scroll', () => {
+          if (rafPending) return;
+          rafPending = true;
+          requestAnimationFrame(() => {
+            rafPending = false;
+            const y = window.scrollY;
+            const v = Math.min(3.5, 1 + Math.abs(y - lastY) * 0.04);
+            lastY = y;
+            gsap.to(marquee, { timeScale: v, duration: 0.25, overwrite: true });
+            if (resetTween) resetTween.kill();
+            resetTween = gsap.to(marquee, { timeScale: 1, duration: 1.2, delay: 0.15, ease: 'power2.out' });
+          });
+        }, { passive: true });
+      }
     }
 
     // Scroll parallax: portrait drifts, name lifts, marquee shifts.
@@ -688,24 +723,35 @@
      9. MODALS (generic open/close + focus + ESC)
      ========================================================================== */
   let lastFocused = null;
+  let lockCount = 0;
+  function lockScroll() {
+    lockCount += 1;
+    document.documentElement.classList.add('is-locked');
+    document.body.classList.add('is-locked');
+    if (lenis) lenis.stop();
+  }
+  function unlockScroll() {
+    lockCount = Math.max(0, lockCount - 1);
+    if (lockCount === 0) {
+      document.documentElement.classList.remove('is-locked');
+      document.body.classList.remove('is-locked');
+      if (lenis) lenis.start();
+    }
+  }
   function openModal(modal) {
-    if (!modal) return;
+    if (!modal || modal.classList.contains('is-open')) return;
     lastFocused = document.activeElement;
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('is-locked');
-    if (lenis) lenis.stop();
+    lockScroll();
     const closeBtn = qs('.modal-close', modal);
     if (closeBtn) closeBtn.focus({ preventScroll: true });
   }
   function closeModal(modal) {
-    if (!modal) return;
+    if (!modal || !modal.classList.contains('is-open')) return;
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
-    if (!qs('.modal.is-open')) {
-      document.body.classList.remove('is-locked');
-      if (lenis) lenis.start();
-    }
+    unlockScroll();
     if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus({ preventScroll: true });
   }
   window.__openModal = openModal;
@@ -754,15 +800,17 @@
       });
     }
 
+    let switchTimer = null;
     const show = (i) => {
       index = (i + GALLERY.length) % GALLERY.length;
       const item = GALLERY[index];
+      clearTimeout(switchTimer);
       img.classList.add('is-switching');
-      setTimeout(() => {
+      switchTimer = setTimeout(() => {
         img.src = item.src;
         img.alt = item.alt;
         img.classList.remove('is-switching');
-      }, 160);
+      }, reduceMotion ? 0 : 160);
       if (count) count.textContent = `${String(index + 1).padStart(2, '0')} / ${String(GALLERY.length).padStart(2, '0')}`;
       if (title) title.textContent = item.title;
       if (desc) desc.textContent = item.desc;
@@ -780,6 +828,25 @@
       if (e.key === 'ArrowLeft') show(index - 1);
       if (e.key === 'ArrowRight') show(index + 1);
     });
+
+    // Swipe left/right on the photo stage (touch devices)
+    const stage = qs('.gallery-stage', modal);
+    if (stage) {
+      let sx = 0, sy = 0, tracking = false;
+      stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true;
+      }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - sx, dy = t.clientY - sy;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          show(index + (dx < 0 ? 1 : -1));
+        }
+      }, { passive: true });
+    }
   }
 
   /* ==========================================================================
@@ -835,17 +902,28 @@
     const nav = qs('#site-nav');
     if (!nav) return;
     const videoToggle = qs('#video-motion-toggle');
-    const toggle = () => {
+    let ticking = false;
+    let lastPast = null;
+    const apply = () => {
+      ticking = false;
       const threshold = window.innerHeight * 0.72;
       const past = window.scrollY > threshold;
-      nav.classList.toggle('is-hero', !past);
+      if (past !== lastPast) {
+        lastPast = past;
+        nav.classList.toggle('is-hero', !past);
+      }
       // keep mobile menu toggle reachable while menu is open
       const mobileNav = qs('#mobile-navigation');
       if (mobileNav && mobileNav.classList.contains('is-open')) nav.classList.remove('is-hero');
       // the video control only matters while the hero (and its video) is on screen
       if (videoToggle) videoToggle.classList.toggle('is-away', window.scrollY > window.innerHeight * 0.85);
     };
-    toggle();
+    const toggle = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(apply);
+    };
+    apply();
     window.addEventListener('scroll', toggle, { passive: true });
     if (lenis) lenis.on('scroll', toggle);
   }
@@ -942,6 +1020,24 @@
   }
 
   /* ==========================================================================
+     16. PAUSE OFF-SCREEN CSS ANIMATIONS (phones)
+     Decorative infinite animations (floating chips, compass needle, bezel spin)
+     keep compositing even when their section is far off-screen. Pause them
+     with a class while off-screen so the phone GPU only animates what is visible.
+     ========================================================================== */
+  function initOffscreenPause() {
+    if (!lowPower || !('IntersectionObserver' in window)) return;
+    const sections = qsa('#about, #work, #expertise, #instrument, #play, #journey, #contact');
+    if (!sections.length) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+      });
+    }, { rootMargin: '160px 0px' });
+    sections.forEach((s) => io.observe(s));
+  }
+
+  /* ==========================================================================
      BOOT
      ========================================================================== */
   function boot() {
@@ -964,6 +1060,7 @@
     initEasterEgg();
     initXCardMicro();
     initCinematics();
+    initOffscreenPause();
     initLoader();
 
     // Keep GSAP measurements fresh when the device rotates or fonts finish loading

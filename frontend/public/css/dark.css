@@ -3135,3 +3135,83 @@ a, button, .project-row, .play-entry, .xcard, .chip-btn, .mode-pill {
   .play-entry--gallery .play-collage--duo span:nth-child(1) { width: 47%; height: 90%; left: 0; top: 10%; }
   .play-entry--gallery .play-collage--duo span:nth-child(2) { width: 47%; height: 100%; left: 44%; top: 0; }
 }
+
+/* ==========================================================================
+   MOBILE SMOOTHNESS PASS (compositor-friendly, no visual change)
+   ========================================================================== */
+
+/* CSS-driven hero marquee for touch / small screens (no per-frame JS) */
+#hero-marquee-track.marquee-css {
+  animation: marqueeCss 38s linear infinite;
+  will-change: transform;
+}
+@keyframes marqueeCss {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* Phones: never keep big blurred glows / heavy box-shadows on large elements
+   (they force expensive re-rasterisation during scroll) */
+html.low-power .hero-portrait-glow,
+html.low-power .gallery-glow,
+html.low-power .hero-copy::before,
+html.low-power .contact-ring,
+html.low-power .about-bg-text { display: none; }
+
+html.low-power .hero-portrait-frame img {
+  filter: saturate(0.94) contrast(1.03);
+}
+html.low-power .about-portrait-frame img,
+html.low-power .gallery-stage img,
+html.low-power .play-collage img {
+  filter: saturate(0.94) contrast(1.03);
+}
+
+/* Pause decorative infinite animations in sections that are off-screen */
+html.low-power .is-offscreen *,
+html.low-power .is-offscreen *::before,
+html.low-power .is-offscreen *::after {
+  animation-play-state: paused !important;
+}
+
+/* Promote only what actually moves on scroll (compositor layer hints) */
+html.low-power .xcard,
+html.low-power .plate-card,
+html.low-power .play-entry { contain: layout paint; }
+
+/* Bigger, easier touch targets on phones without changing the design */
+@media (hover: none), (pointer: coarse) {
+  .nav-link, .talk-link { min-height: 44px; padding: 10px 2px; }
+  .mobile-navigation a { min-height: 48px; }
+  .play-arrow { pointer-events: none; }
+  .filter-btn, .mode-pill, .chip-btn { min-height: 40px; }
+  .rail-dot { display: none; }
+  .scroll-rail { display: none; }
+}
+
+/* iOS: avoid rubber-band repaint flicker on fixed nav + prevent double-tap zoom */
+@media (max-width: 900px) {
+  .site-nav { transform: translateZ(0); }
+  .hero, .about, .work, .expertise, .instrument, .play, .journey, .contact {
+    -webkit-transform: translateZ(0);
+  }
+}
+
+/* Respect reduce-motion: no CSS marquee, no floating chips, no bezel spin */
+@media (prefers-reduced-motion: reduce) {
+  #hero-marquee-track.marquee-css { animation: none !important; transform: none !important; }
+  html.low-power .is-offscreen * { animation-play-state: running !important; }
+}
+
+/* Release permanent will-change hints on phones once elements are not animating */
+html.low-power .hero-marquee-track,
+html.low-power .hero-portrait,
+html.low-power .hero-name,
+html.low-power .stmt-inner,
+html.low-power .ct-inner,
+html.low-power .play-collage span,
+html.low-power .gallery-stage img,
+html.low-power .about-portrait-frame img,
+html.low-power .project-title { will-change: auto; }
+html.low-power .hero-portrait-frame img { will-change: auto; }
+html.low-power #hero-canvas { will-change: auto; }

@@ -12,10 +12,11 @@ const mobileToggle = document.querySelector('.mobile-nav-toggle');
 const mobileNav = document.getElementById('mobile-navigation');
 if (mobileToggle && mobileNav) {
   const closeNav = () => {
+    if (!mobileNav.classList.contains('is-open')) return;
     mobileNav.classList.remove('is-open');
     mobileToggle.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('is-locked');
     document.documentElement.classList.remove('is-locked');
+    document.body.classList.remove('is-locked');
     if (window.__lenis && typeof window.__lenis.start === 'function') window.__lenis.start();
   };
   mobileToggle.addEventListener('click', () => {
@@ -23,8 +24,8 @@ if (mobileToggle && mobileNav) {
     mobileNav.classList.toggle('is-open', open);
     mobileToggle.setAttribute('aria-expanded', String(open));
     // Lock the html element too — body overflow:hidden alone is ignored on iOS Safari
-    document.body.classList.toggle('is-locked', open);
     document.documentElement.classList.toggle('is-locked', open);
+    document.body.classList.toggle('is-locked', open);
     if (window.__lenis && typeof window.__lenis.start === 'function') {
       open ? window.__lenis.stop() : window.__lenis.start();
     }
