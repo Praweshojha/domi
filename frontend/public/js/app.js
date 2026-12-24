@@ -15,13 +15,16 @@ if (mobileToggle && mobileNav) {
     mobileNav.classList.remove('is-open');
     mobileToggle.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('is-locked');
+    document.documentElement.classList.remove('is-locked');
     if (window.__lenis && typeof window.__lenis.start === 'function') window.__lenis.start();
   };
   mobileToggle.addEventListener('click', () => {
     const open = !mobileNav.classList.contains('is-open');
     mobileNav.classList.toggle('is-open', open);
     mobileToggle.setAttribute('aria-expanded', String(open));
+    // Lock the html element too — body overflow:hidden alone is ignored on iOS Safari
     document.body.classList.toggle('is-locked', open);
+    document.documentElement.classList.toggle('is-locked', open);
     if (window.__lenis && typeof window.__lenis.start === 'function') {
       open ? window.__lenis.stop() : window.__lenis.start();
     }
@@ -31,10 +34,19 @@ if (mobileToggle && mobileNav) {
 }
 
 // Background Video Controller
+// Performance: the 10 MB drone loop is desktop-only. Phones/tablets (and
+// reduced-motion users) keep the lightweight hero poster frame, which saves
+// data and battery and avoids iOS low-power autoplay stalls.
 const bgVideo = document.getElementById('bg-video');
 const videoToggleBtn = document.getElementById('video-motion-toggle');
 
 if (bgVideo && videoToggleBtn) {
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const isSmall = window.innerWidth < 900;
+  const saveData = navigator.connection && navigator.connection.saveData;
+  const skipVideo = reduceMotion || isTouch || isSmall || saveData;
+
   let userPaused = false;
 
   const updateBtnState = (isPaused) => {
@@ -54,29 +66,47 @@ if (bgVideo && videoToggleBtn) {
     }
   };
 
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (skipVideo) {
+    // Drop the source so the browser never fetches the 10 MB file; poster stays visible.
     userPaused = true;
-    bgVideo.pause();
-    updateBtnState(true);
+    bgVideo.removeAttribute('autoplay');
+    bgVideo.querySelectorAll('source').forEach((s) => s.remove());
+    bgVideo.load();
+    videoToggleBtn.classList.add('is-away');
+    // The toggle now has no video to control — remove it completely on touch/small screens
+    videoToggleBtn.style.display = 'none';
   } else {
     playVideo();
-  }
+    videoToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (bgVideo.paused) {
+        userPaused = false;
+        playVideo();
+      } else {
+        userPaused = true;
+        bgVideo.pause();
+        updateBtnState(true);
+      }
+    });
 
-  videoToggleBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (bgVideo.paused) {
-      userPaused = false;
-      playVideo();
-    } else {
-      userPaused = true;
-      bgVideo.pause();
-      updateBtnState(true);
+    // Pause the video while it is scrolled out of view (saves CPU/GPU on laptops)
+    if ('IntersectionObserver' in window) {
+      const vio = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            if (!userPaused && bgVideo.paused) playVideo();
+          } else if (!bgVideo.paused) {
+            bgVideo.pause();
+          }
+        });
+      }, { threshold: 0.01 });
+      vio.observe(bgVideo);
     }
-  });
 
-  window.addEventListener('pointerdown', () => {
-    if (bgVideo.paused && !userPaused) playVideo();
-  }, { once: true, passive: true });
+    window.addEventListener('pointerdown', () => {
+      if (bgVideo.paused && !userPaused) playVideo();
+    }, { once: true, passive: true });
+  }
 }
 
 // 1-Click Email Copy

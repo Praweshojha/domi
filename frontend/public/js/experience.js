@@ -1,22 +1,24 @@
 /* ==========================================================================
    PRAWESH OJHA — MOTION EXPERIENCE LAYER (Night Survey edition)
-   GSAP + ScrollTrigger + SplitText + DrawSVG + MotionPath
-   Lenis smooth scroll · Motion.dev micro-interactions · AutoAnimate
+   GSAP + ScrollTrigger · Lenis smooth scroll (desktop wheel only)
+   Mobile / touch devices use native momentum scrolling for zero lag.
    ========================================================================== */
 (function () {
   'use strict';
 
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(hover: none)').matches);
+  const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  const isSmall = window.innerWidth < 900;
+  const lowPower = isTouch || isCoarse || isSmall;
 
   const hasGSAP = typeof window.gsap !== 'undefined';
   const hasST = hasGSAP && typeof window.ScrollTrigger !== 'undefined';
 
   if (hasST) {
     gsap.registerPlugin(ScrollTrigger);
-    if (typeof SplitText !== 'undefined') gsap.registerPlugin(SplitText);
-    if (typeof DrawSVGPlugin !== 'undefined') gsap.registerPlugin(DrawSVGPlugin);
-    if (typeof MotionPathPlugin !== 'undefined') gsap.registerPlugin(MotionPathPlugin);
+    // Mobile browsers fire resize when the URL bar hides/shows — don't re-layout for that
+    ScrollTrigger.config({ ignoreMobileResize: true });
   }
 
   let lenis = null;
@@ -69,9 +71,20 @@
     }
   };
 
+  // Use WebP when the browser supports it (all modern Android/iOS/laptop browsers do);
+  // fall back to the original PNG otherwise.
+  const CAN_WEBP = (() => {
+    try {
+      const c = document.createElement('canvas');
+      return c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+    } catch (e) { return false; }
+  })();
+  // (kept as a function so it is evaluated once the DOM is ready)
+  const cut = (name) => `img/photos/cut/${name}.${CAN_WEBP ? 'webp' : 'png'}`;
+
   const GALLERY = [
-    { src: 'img/photos/cut/cutout-1.png', title: 'Off duty.', desc: 'Sunglasses, mountain air, and a rare free afternoon away from the survey sheet.', alt: 'Prawesh Ojha smiling in a purple sleeveless top and sunglasses' },
-    { src: 'img/photos/cut/cutout-4.png', title: 'Golden hour.', desc: 'Adjusting the shades in a terracotta suit — the frame that anchors the hero of this portfolio.', alt: 'Prawesh Ojha adjusting sunglasses in golden light' }
+    { src: cut('cutout-1'), title: 'Off duty.', desc: 'Sunglasses, mountain air, and a rare free afternoon away from the survey sheet.', alt: 'Prawesh Ojha smiling in a purple sleeveless top and sunglasses' },
+    { src: cut('cutout-4'), title: 'Golden hour.', desc: 'Adjusting the shades in a terracotta suit — the frame that anchors the hero of this portfolio.', alt: 'Prawesh Ojha adjusting sunglasses in golden light' }
   ];
 
   // Chip → action map (hero floating chips are interactive)
@@ -103,7 +116,21 @@
      1. LENIS SMOOTH SCROLL
      ========================================================================== */
   function initLenis() {
-    if (reduceMotion || typeof window.Lenis === 'undefined') return null;
+    // Desktop wheel only — on phones/tablets native momentum scroll is smoother and cheaper
+    if (reduceMotion || lowPower || typeof window.Lenis === 'undefined') {
+      // Native smooth anchors for touch / reduced-motion / no-Lenis
+      qsa('a[href^="#"]').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const id = link.getAttribute('href');
+          if (!id || id === '#') return;
+          const target = document.querySelector(id);
+          if (!target) return;
+          e.preventDefault();
+          target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+        });
+      });
+      return null;
+    }
 
     lenis = new Lenis({
       duration: 1.05,
@@ -166,11 +193,12 @@
     const resize = () => {
       const rect = canvas.parentElement.getBoundingClientRect();
       w = rect.width; h = rect.height;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap DPR harder on phones — 2.5-3x screens otherwise burn fill-rate for tiny dots
+      dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 1.75);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = clamp(Math.floor((w * h) / 26000), 28, 90);
+      const count = clamp(Math.floor((w * h) / (lowPower ? 34000 : 26000)), lowPower ? 18 : 28, lowPower ? 45 : 80);
       particles = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
@@ -285,8 +313,10 @@
 
     if (reduceMotion || !hasGSAP) { finish(); return; }
 
+    // Touch / small screens: skip the loader entirely so first paint is instant
+    if (lowPower) { finish(); return; }
+
     // Hard safety net: never let the page stay hidden if the timeline stalls
-    // (background tab, throttled rAF, low-power device, etc.)
     setTimeout(finish, 4200);
 
     if (lenis) lenis.stop();
@@ -359,8 +389,9 @@
       }, { passive: true });
     }
 
-    // Scroll parallax: portrait drifts, name lifts, marquee shifts
-    if (hasST) {
+    // Scroll parallax: portrait drifts, name lifts, marquee shifts.
+    // Disabled on touch / small screens — scrub parallax on mobile is the #1 source of scroll jank.
+    if (hasST && !lowPower) {
       gsap.to('.hero-portrait', {
         yPercent: -8,
         ease: 'none',
@@ -426,11 +457,13 @@
       );
     });
 
-    // About giant background text drift
-    gsap.to('.about-bg-text', {
-      xPercent: -8, yPercent: -4, ease: 'none',
-      scrollTrigger: { trigger: '.about', start: 'top bottom', end: 'bottom top', scrub: true }
-    });
+    // About giant background text drift (desktop only — scrubbed transform on a huge text node is expensive on phones)
+    if (!lowPower) {
+      gsap.to('.about-bg-text', {
+        xPercent: -8, yPercent: -4, ease: 'none',
+        scrollTrigger: { trigger: '.about', start: 'top bottom', end: 'bottom top', scrub: true }
+      });
+    }
 
     // About stats count-up
     qsa('.stat-num[data-count]').forEach((el) => {
@@ -914,6 +947,7 @@
   function boot() {
     const noMotion = reduceMotion || !hasGSAP;
     if (noMotion) document.documentElement.classList.add('no-motion');
+    if (lowPower) document.documentElement.classList.add('low-power');
 
     lenis = initLenis();
     initHeroCanvas();
@@ -931,6 +965,17 @@
     initXCardMicro();
     initCinematics();
     initLoader();
+
+    // Keep GSAP measurements fresh when the device rotates or fonts finish loading
+    let refreshTimer = null;
+    const scheduleRefresh = () => {
+      if (!hasST) return;
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 220);
+    };
+    window.addEventListener('orientationchange', scheduleRefresh);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleRefresh);
+    window.addEventListener('load', scheduleRefresh, { once: true });
   }
 
   if (document.readyState === 'loading') {

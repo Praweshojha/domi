@@ -114,6 +114,8 @@
 
   // ---- Create a map instance ---------------------------------------------
   function createMap(container, opts) {
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const small = window.innerWidth < 900;
     const map = new maplibregl.Map({
       container,
       style: BLANK_STYLE,
@@ -123,14 +125,15 @@
       bearing: opts.bearing || -18,
       minZoom: opts.minZoom || 3,
       maxZoom: 19,
-      antialias: true,
+      antialias: !coarse && !small,
+      pixelRatio: Math.min(window.devicePixelRatio || 1, coarse || small ? 1.5 : 2),
       attributionControl: false,
       localIdeographFontFamily: 'sans-serif',
       dragRotate: true,
       pitchWithRotate: true,
       touchPitch: true,
       cooperativeGestures: false,
-      fadeDuration: 200
+      fadeDuration: coarse || small ? 0 : 200
     });
     applyStyle(map, 'dark');
     return map;
@@ -337,6 +340,14 @@
     }, 260);
   }
 
+  // Free GPU memory when the explorer closes and stop any running tour
+  function pauseFullMap() {
+    stopTour();
+    if (fullMap) {
+      try { fullMap.stop(); } catch (e) { /* noop */ }
+    }
+  }
+
   function setFullMapStyle(mode) {
     fullStyleMode = mode;
     if (fullMap) {
@@ -454,12 +465,22 @@
 
   if (mapModal) {
     mapModal.addEventListener('click', (e) => {
-      if (e.target.closest('[data-close-modal]')) stopTour();
+      if (e.target.closest('[data-close-modal]')) pauseFullMap();
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && mapModal.classList.contains('is-open')) stopTour();
+      if (e.key === 'Escape' && mapModal.classList.contains('is-open')) pauseFullMap();
     });
+    // Pause the tour whenever the modal loses its open state (any close path)
+    const mo = new MutationObserver(() => {
+      if (!mapModal.classList.contains('is-open')) pauseFullMap();
+    });
+    mo.observe(mapModal, { attributes: true, attributeFilter: ['class'] });
   }
+
+  // Free resources when the tab is hidden
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseFullMap();
+  });
 
   // Map click on dial → open full map at that point
   if (mapEl) {

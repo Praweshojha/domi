@@ -25,7 +25,7 @@
     powerPreference: 'low-power'
   });
   renderer.setSize(width, height);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
   renderer.shadowMap.enabled = false; // Disabled shadow maps for mobile performance
 
   // Terrain Studio Lighting (Preserving Terrain Tokens, strictly NO cyber purple)
@@ -97,7 +97,7 @@
   // Render Loop
   function animate() {
     requestAnimationFrame(animate);
-    if (!isVisible) return;
+    if (!isVisible || document.hidden) return;
     controls.update();
     renderer.render(scene, camera);
   }
@@ -156,6 +156,10 @@
   if (btnGlobe) btnGlobe.addEventListener('click', hidePc);
   if (btnMap) btnMap.addEventListener('click', hidePc);
   window.__stopWorkstation = hidePc;
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (isVisible) { isVisible = false; } }
+  });
 
   // Responsive Resize
   function onResize() {

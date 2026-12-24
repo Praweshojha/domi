@@ -15,9 +15,11 @@
   <link rel="alternate icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="img/photos/cut/cutout-4.webp" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="img/hero_poster.jpg" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Allura&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/maplibre-gl.css">
-  <link rel="stylesheet" href="css/dark.css?v=dark2">
+  <link rel="stylesheet" href="css/dark.css?v=dark3">
+  <!-- MapLibre CSS is injected on demand by lazy_engines.js when the live map first loads -->
   <noscript><style>#loader{display:none!important}html.is-loading,html.is-loading body{overflow:auto!important}.reveal,.split-line,.hero-intro,.hero-portrait{opacity:1!important;transform:none!important}</style></noscript>
 </head>
 <body>
@@ -100,7 +102,7 @@
          ============================================================ -->
     <section id="home" class="hero" aria-label="Prawesh Ojha — Geomatics × AI">
       <div class="hero-bg" aria-hidden="true">
-        <video id="bg-video" autoplay muted loop playsinline webkit-playsinline preload="metadata">
+        <video id="bg-video" autoplay muted loop playsinline webkit-playsinline preload="metadata" poster="img/hero_poster.jpg">
           <source src="video/bg_loop.mp4" type="video/mp4">
         </video>
         <div class="hero-bg-shade"></div>
@@ -141,7 +143,10 @@
         <div class="hero-portrait-glow" aria-hidden="true"></div>
         <div class="hero-portrait-rings" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="hero-portrait-frame">
-          <img src="img/photos/cut/cutout-4.png" alt="Prawesh Ojha in a terracotta suit adjusting sunglasses" width="560" height="890" fetchpriority="high" draggable="false">
+          <picture>
+            <source type="image/webp" srcset="img/photos/cut/cutout-4.webp">
+            <img src="img/photos/cut/cutout-4.png" alt="Prawesh Ojha in a terracotta suit adjusting sunglasses" width="552" height="932" fetchpriority="high" decoding="async" draggable="false">
+          </picture>
         </div>
         <button class="hero-chip chip-1 mono" type="button" data-chip="gis"><i></i>GIS</button>
         <button class="hero-chip chip-2 mono" type="button" data-chip="rs"><i></i>REMOTE SENSING</button>
@@ -190,7 +195,10 @@
                 <span class="apb-ring"></span>
                 <span class="apb-initials">PO</span>
               </div>
-              <img src="img/photos/cut/cutout-about.png" alt="Portrait of Prawesh Ojha" width="700" height="900" loading="lazy" decoding="async" draggable="false">
+              <picture>
+                <source type="image/webp" srcset="img/photos/cut/cutout-about.webp">
+                <img src="img/photos/cut/cutout-about.png" alt="Portrait of Prawesh Ojha" width="700" height="900" loading="lazy" decoding="async" draggable="false">
+              </picture>
               <span class="portrait-tag mono">fig. 01 · surveyor</span>
             </div>
             <figcaption class="mono">PRAWESH OJHA / PORTRAIT · DHULIKHEL, NP</figcaption>
@@ -510,8 +518,8 @@
               <p>Two frames from life outside the survey sheet — the casual side and the formal side of the same person.</p>
             </div>
             <div class="play-collage play-collage--duo" aria-hidden="true">
-              <span><img src="img/photos/cut/cutout-1.png" alt="" loading="lazy" decoding="async"></span>
-              <span><img src="img/photos/cut/cutout-4.png" alt="" loading="lazy" decoding="async"></span>
+              <span><picture><source type="image/webp" srcset="img/photos/cut/cutout-1.webp"><img src="img/photos/cut/cutout-1.png" alt="" width="602" height="1000" loading="lazy" decoding="async"></picture></span>
+              <span><picture><source type="image/webp" srcset="img/photos/cut/cutout-4.webp"><img src="img/photos/cut/cutout-4.png" alt="" width="552" height="932" loading="lazy" decoding="async"></picture></span>
             </div>
             <span class="play-arrow" aria-hidden="true">↗</span>
           </button>
@@ -868,27 +876,16 @@
     </svg>
   </template>
 
-  <!-- Core 3D / GIS engines -->
-  <script src="js/three.min.js"></script>
-  <script src="js/OrbitControls.js"></script>
-  <script src="js/GLTFLoader.js"></script>
-  <script src="js/vendor/maplibre-gl-csp.js"></script>
-  <script src="js/earth_globe.js?v=dark2"></script>
-  <script src="js/earth_live.js?v=dark2"></script>
-  <script src="js/workstation.js?v=dark2"></script>
+  <!-- Lazy engine loader: Three.js globe / MapLibre map / workstation load only on demand -->
+  <script src="js/lazy_engines.js?v=dark4"></script>
 
-  <!-- Motion stack (self-hosted, CSP-safe) -->
-  <script src="js/vendor/gsap.min.js"></script>
-  <script src="js/vendor/ScrollTrigger.min.js"></script>
-  <script src="js/vendor/SplitText.min.js"></script>
-  <script src="js/vendor/DrawSVGPlugin.min.js"></script>
-  <script src="js/vendor/MotionPathPlugin.min.js"></script>
-  <script src="js/vendor/lenis.min.js"></script>
-  <script src="js/vendor/motion.js"></script>
-  <script src="js/vendor/auto-animate.js"></script>
+  <!-- Motion stack (self-hosted, CSP-safe, only what is actually used) -->
+  <script defer src="js/vendor/gsap.min.js"></script>
+  <script defer src="js/vendor/ScrollTrigger.min.js"></script>
+  <script defer src="js/vendor/lenis.min.js"></script>
 
   <!-- App + motion experience -->
-  <script src="js/app.js?v=dark2"></script>
-  <script src="js/experience.js?v=dark2"></script>
+  <script defer src="js/app.js?v=dark4"></script>
+  <script defer src="js/experience.js?v=dark4"></script>
 </body>
 </html>

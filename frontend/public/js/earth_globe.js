@@ -37,7 +37,8 @@
     powerPreference: isMobile ? 'low-power' : 'high-performance'
   });
   renderer.setSize(width, height);
-  renderer.setPixelRatio(isMobile ? 1.25 : Math.min(window.devicePixelRatio || 1, 2));
+  const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(isMobile || isCoarse ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
 
   // Handle Mobile WebGL Context Loss / Restore gracefully
   canvas.addEventListener('webglcontextlost', (e) => {
@@ -85,7 +86,7 @@
   const earthTexture = textureLoader.load('img/earth_atmos_2048.jpg');
   earthTexture.anisotropy = 8;
 
-  const earthGeometry = new THREE.SphereGeometry(RADIUS, isMobile ? 48 : 64, isMobile ? 48 : 64);
+  const earthGeometry = new THREE.SphereGeometry(RADIUS, isMobile ? 36 : 64, isMobile ? 36 : 64);
   const earthMaterial = new THREE.MeshStandardMaterial({
     color: 0x183022, // Immediate terrain forest base while 2048px texture loads over mobile data
     map: earthTexture,
@@ -97,7 +98,7 @@
 
   // 3. Clouds Layer
   const cloudsTexture = textureLoader.load('img/earth_clouds_1024.png');
-  const cloudsGeometry = new THREE.SphereGeometry(RADIUS * 1.015, 64, 64);
+  const cloudsGeometry = new THREE.SphereGeometry(RADIUS * 1.015, isMobile ? 32 : 64, isMobile ? 32 : 64);
   const cloudsMaterial = new THREE.MeshStandardMaterial({
     map: cloudsTexture,
     transparent: true,
@@ -436,8 +437,10 @@
     requestAnimationFrame(animate);
 
     // Pause rendering while the instrument is showing the live MapLibre map
-    // (saves GPU and keeps the map smooth). Resumes when the globe is visible again.
+    // or when the page/instrument is off-screen (saves battery & GPU).
     if (window.isRealMapActive && window.isRealMapActive()) return;
+    if (window.__workstationActive) return;
+    if (document.hidden || window.__globeVisible === false) return;
 
     // Smooth camera zoom interpolation
     camera.position.z += (targetCamZ - camera.position.z) * 0.12;
@@ -474,6 +477,14 @@
     renderer.render(scene, camera);
   }
   animate();
+
+  // Only render while the instrument is on screen (IntersectionObserver)
+  if ('IntersectionObserver' in window) {
+    const visIO = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => { window.__globeVisible = entry.isIntersecting; });
+    }, { rootMargin: '120px 0px' });
+    visIO.observe(container);
+  }
 
   // Responsive Resize
   window.addEventListener('resize', () => {
