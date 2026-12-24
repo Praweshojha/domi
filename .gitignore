@@ -6,3 +6,5 @@ backend/.env
 .wrangler/
 *.log
 dist/
+
+.preview-server.js

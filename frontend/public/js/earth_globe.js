@@ -335,6 +335,8 @@
     });
   }
 
+
+
   // 10. Drag, Pan & Click-To-Zoom Controls
   let isDragging = false;
   let prevPointerPos = { x: 0, y: 0 };
@@ -432,6 +434,10 @@
 
   function animate() {
     requestAnimationFrame(animate);
+
+    // Pause rendering while the instrument is showing the live MapLibre map
+    // (saves GPU and keeps the map smooth). Resumes when the globe is visible again.
+    if (window.isRealMapActive && window.isRealMapActive()) return;
 
     // Smooth camera zoom interpolation
     camera.position.z += (targetCamZ - camera.position.z) * 0.12;

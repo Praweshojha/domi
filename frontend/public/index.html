@@ -1,539 +1,490 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-loading">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#FAF7F0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
-  <meta name="description" content="Prawesh Ojha — Geomatics Engineering student exploring geospatial AI, GIS, remote sensing, and disaster resilience.">
-  <meta property="og:title" content="Prawesh Ojha | Geomatics × AI">
-  <meta property="og:description" content="Terrain tokens & portfolio: geospatial technology for real-world problems.">
-  <title>Prawesh Ojha | Geomatics × AI</title>
+  <meta name="description" content="Prawesh Ojha — Geomatics Engineering student at Kathmandu University exploring geospatial AI, GIS, remote sensing, and disaster resilience.">
+  <meta property="og:title" content="Prawesh Ojha — Geomatics × AI">
+  <meta property="og:description" content="Mapping the world. Building what's next. Interactive geospatial portfolio from Dhulikhel, Nepal.">
+  <meta property="og:type" content="website">
+  <title>Prawesh Ojha — Geomatics × AI</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/leaflet.css">
-  <link rel="stylesheet" href="css/style.css?v=opt1">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Allura&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/maplibre-gl.css">
+  <link rel="stylesheet" href="css/dark.css?v=dark2">
+  <noscript><style>#loader{display:none!important}html.is-loading,html.is-loading body{overflow:auto!important}.reveal,.split-line,.hero-intro,.hero-portrait{opacity:1!important;transform:none!important}</style></noscript>
 </head>
 <body>
-  <!-- HARD CONSTRAINT 1: Ambient Background Video (Preserved untouched; no scrim, no overlay) -->
-  <div class="bg-video-container" aria-hidden="true">
-    <video id="bg-video" autoplay muted loop playsinline webkit-playsinline preload="metadata">
-      <source src="video/bg_loop.mp4" type="video/mp4">
-    </video>
-    <!-- Geodetic 3D LiDAR & GNSS Coordinate Lattice (Overlaying video in Forest & Ochre) -->
-    <canvas id="lidar-canvas" class="lidar-canvas"></canvas>
-  </div>
-
-    <!-- (1) Slowly drifting SVG Topographic Contour Lines Overlay (Low-opacity subtle ambient) -->
-  <div class="ambient-contours" aria-hidden="true">
-    <svg class="contour-drift-svg" viewBox="0 0 1920 1080" fill="none" preserveAspectRatio="none">
-      <path d="M-80 160 C320 80, 640 260, 1020 160 C1400 60, 1680 240, 2040 180" stroke="rgba(250, 247, 240, 0.45)" stroke-width="1.2" />
-      <path d="M-80 290 C340 200, 660 410, 1080 300 C1460 190, 1720 370, 2040 310" stroke="rgba(250, 247, 240, 0.35)" stroke-width="1" stroke-dasharray="8 6" />
-      <path d="M-80 440 C360 340, 680 560, 1140 450 C1520 330, 1780 520, 2040 460" stroke="rgba(250, 247, 240, 0.4)" stroke-width="1.2" />
-      <path d="M-80 600 C380 500, 700 720, 1200 610 C1580 490, 1820 680, 2040 620" stroke="rgba(250, 247, 240, 0.3)" stroke-width="1" stroke-dasharray="12 8" />
-      <path d="M-80 760 C400 650, 720 870, 1260 760 C1640 640, 1860 830, 2040 770" stroke="rgba(250, 247, 240, 0.4)" stroke-width="1.2" />
-      <path d="M-80 920 C420 810, 740 1020, 1320 910 C1700 790, 1900 980, 2040 920" stroke="rgba(250, 247, 240, 0.35)" stroke-width="1" />
-      <g fill="rgba(250, 247, 240, 0.45)" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="500">
-        <text x="420" y="220">1350m</text>
-        <text x="1140" y="445">1400m · banepa ridge</text>
-        <text x="760" y="725">1450m</text>
-        <text x="1460" y="605">1500m · dhulikhel crest</text>
-      </g>
-    </svg>
-  </div>
-
-  <!-- (2) Floating Sand-Colored Particles (tsParticles Canvas Container) -->
-  <div id="tsparticles" class="ambient-particles" aria-hidden="true"></div>
-
-  <!-- (3) Soft Cursor-Following Glow -->
-  <div id="cursor-glow" class="cursor-glow" aria-hidden="true"></div>
-
-<!-- Top Ticker Bar: Static 28px ink bar (sand mono text) -->
-  <div class="survey-ticker mono" aria-hidden="true">
-    <span>based in dhulikhel · 27.62°N 85.54°E · open to opportunities</span>
-  </div>
-
-  <!-- Header: Full-width sand bar (56px), serif wordmark, Inter nav -->
-  <header class="survey-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#home" aria-label="Prawesh Ojha portfolio home">
-        <span class="brand-title">Prawesh Ojha</span>
-      </a>
-      <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
-      </button>
-      <nav class="nav-links" aria-label="Main navigation">
-        <a href="#about">about</a>
-        <a href="#work">projects</a>
-        <a href="#journey">journey</a>
-        <a href="#contact" class="nav-signal-btn">let's connect</a>
-      </nav>
+  <!-- ============================================================
+       LOADER — "Hello."
+       ============================================================ -->
+  <div id="loader" class="loader" aria-hidden="true">
+    <div class="loader-line" aria-hidden="true"></div>
+    <div class="loader-inner">
+      <div class="loader-word-wrap">
+        <h2 class="loader-word">Hello<span class="amber">.</span></h2>
+      </div>
+      <div class="loader-dots" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="loader-meta mono">
+        <span>27.6195°N · 85.5385°E</span>
+        <span>dhulikhel · nepal</span>
+      </div>
+      <div class="loader-progress"><span id="loader-bar"></span></div>
     </div>
+  </div>
+
+  <!-- Custom cursor -->
+  <div id="cursor-dot" class="cursor-dot" aria-hidden="true"></div>
+  <div id="cursor-ring" class="cursor-ring" aria-hidden="true"></div>
+
+  <!-- Vertical scroll indicator (desktop) -->
+  <aside class="scroll-rail" id="scroll-rail" aria-label="Scroll progress">
+    <div class="scroll-rail-track">
+      <span class="scroll-rail-fill" id="scroll-rail-fill"></span>
+      <button class="rail-dot is-active" type="button" data-target="home" style="top:0%" aria-label="Scroll to Home"><span></span></button>
+      <button class="rail-dot" type="button" data-target="about" style="top:14.28%" aria-label="Scroll to About"><span></span></button>
+      <button class="rail-dot" type="button" data-target="work" style="top:28.57%" aria-label="Scroll to Projects"><span></span></button>
+      <button class="rail-dot" type="button" data-target="expertise" style="top:42.85%" aria-label="Scroll to Expertise"><span></span></button>
+      <button class="rail-dot" type="button" data-target="instrument" style="top:57.14%" aria-label="Scroll to Earth Live"><span></span></button>
+      <button class="rail-dot" type="button" data-target="play" style="top:71.42%" aria-label="Scroll to Off the Clock"><span></span></button>
+      <button class="rail-dot" type="button" data-target="journey" style="top:85.71%" aria-label="Scroll to Journey"><span></span></button>
+      <button class="rail-dot" type="button" data-target="contact" style="top:100%" aria-label="Scroll to Contact"><span></span></button>
+    </div>
+  </aside>
+
+  <!-- ============================================================
+       NAVIGATION
+       ============================================================ -->
+  <header class="site-nav is-hero" id="site-nav" aria-label="Primary navigation">
+    <a class="brand" href="#home" aria-label="Prawesh Ojha — home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>
+      </span>
+      <span class="brand-name">Prawesh Ojha</span>
+    </a>
+    <nav class="nav-links" aria-label="Portfolio sections">
+      <a class="nav-link is-active" href="#home" data-nav="home"><span class="nav-dot" aria-hidden="true"></span>HOME</a>
+      <a class="nav-link" href="#about" data-nav="about"><span class="nav-dot" aria-hidden="true"></span>ABOUT</a>
+      <a class="nav-link" href="#work" data-nav="work"><span class="nav-dot" aria-hidden="true"></span>WORK</a>
+      <a class="nav-link" href="#expertise" data-nav="expertise"><span class="nav-dot" aria-hidden="true"></span>EXPERTISE</a>
+      <a class="nav-link" href="#play" data-nav="play"><span class="nav-dot" aria-hidden="true"></span>PLAY</a>
+    </nav>
+    <a class="talk-link" href="#contact">LET'S TALK <span aria-hidden="true">↗</span></a>
+    <button class="mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Open navigation">
+      <span></span><span></span>
+    </button>
   </header>
 
-  <main>
-    <!-- HERO SECTION (Sheet 01/05) -->
-    <section class="hero-section" id="home">
+  <nav class="mobile-navigation" id="mobile-navigation" aria-label="Mobile navigation">
+    <a href="#home"><span class="mono">01</span><strong>HOME</strong></a>
+    <a href="#about"><span class="mono">02</span><strong>ABOUT</strong></a>
+    <a href="#work"><span class="mono">03</span><strong>WORK</strong></a>
+    <a href="#expertise"><span class="mono">04</span><strong>EXPERTISE</strong></a>
+    <a href="#instrument"><span class="mono">05</span><strong>EARTH, LIVE</strong></a>
+    <a href="#play"><span class="mono">06</span><strong>PLAY</strong></a>
+    <a href="#journey"><span class="mono">07</span><strong>JOURNEY</strong></a>
+    <a href="#contact"><span class="mono">08</span><strong>LET'S TALK ↗</strong></a>
+  </nav>
+
+  <main class="site-shell">
+    <!-- ============================================================
+         HERO
+         ============================================================ -->
+    <section id="home" class="hero" aria-label="Prawesh Ojha — Geomatics × AI">
+      <div class="hero-bg" aria-hidden="true">
+        <video id="bg-video" autoplay muted loop playsinline webkit-playsinline preload="metadata">
+          <source src="video/bg_loop.mp4" type="video/mp4">
+        </video>
+        <div class="hero-bg-shade"></div>
+        <div class="hero-glow"></div>
+        <canvas id="hero-canvas"></canvas>
+      </div>
+
+      <!-- Brand lockup -->
+      <div class="hero-lockup">
+        <span class="hero-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>
+        </span>
+        <span class="hero-lockup-copy">
+          <span class="hero-lockup-row"><i class="amber-dot" aria-hidden="true"></i><b>PRAWESH OJHA</b></span>
+          <span class="mono">Builder of Spatial Intelligence</span>
+        </span>
+      </div>
+
+      <!-- Availability -->
+      <div class="hero-avail mono">
+        <span class="avail-dot" aria-hidden="true"></span>
+        <span>OPEN TO INTERNSHIPS &amp; COLLABORATION</span>
+      </div>
+
+      <!-- Cursive marquee -->
+      <div class="hero-marquee" aria-hidden="true">
+        <div class="hero-marquee-track" id="hero-marquee-track">
+          <span>Mapping the world. Building what’s next.&nbsp;&nbsp;&nbsp;Mapping the world. Building what’s next.&nbsp;&nbsp;&nbsp;Mapping the world. Building what’s next.&nbsp;&nbsp;&nbsp;</span>
+          <span>Mapping the world. Building what’s next.&nbsp;&nbsp;&nbsp;Mapping the world. Building what’s next.&nbsp;&nbsp;&nbsp;Mapping the world. Building what’s next.&nbsp;&nbsp;&nbsp;</span>
+        </div>
+      </div>
+
+      <!-- Giant name behind portrait -->
+      <div class="hero-name" aria-hidden="true">PRAWESH</div>
+
+      <!-- Portrait (background-removed cutout, cinematic float) -->
+      <div class="hero-portrait" id="hero-portrait">
+        <div class="hero-portrait-glow" aria-hidden="true"></div>
+        <div class="hero-portrait-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="hero-portrait-frame">
+          <img src="img/photos/cut/cutout-4.png" alt="Prawesh Ojha in a terracotta suit adjusting sunglasses" width="560" height="890" fetchpriority="high" draggable="false">
+        </div>
+        <button class="hero-chip chip-1 mono" type="button" data-chip="gis"><i></i>GIS</button>
+        <button class="hero-chip chip-2 mono" type="button" data-chip="rs"><i></i>REMOTE SENSING</button>
+        <button class="hero-chip chip-3 mono" type="button" data-chip="ai"><i></i>AI / ML</button>
+        <button class="hero-chip chip-4 mono" type="button" data-chip="gnss"><i></i>GNSS</button>
+      </div>
+
+      <!-- Intro + CTAs -->
+      <div class="hero-intro">
+        <p>Geomatics Engineering student at <strong>Kathmandu University</strong> exploring geospatial technology, AI, and real-world problem solving.</p>
+        <div class="hero-ctas">
+          <a class="btn-amber" href="#work" data-magnetic><span>EXPLORE MY WORK</span><span class="btn-arrow" aria-hidden="true">↘</span></a>
+          <a class="btn-ghost" href="#contact" data-magnetic><span>GET IN TOUCH</span><span class="btn-arrow" aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+
+      <!-- Bottom bar -->
+      <div class="hero-bottom mono">
+        <button class="coords-copy" type="button" id="coords-copy" title="Click to copy coordinates">27.6195°N · 85.5385°E <span aria-hidden="true">⧉</span></button>
+        <button class="hero-scroll-cue" type="button" id="hero-scroll-cue"><i aria-hidden="true"></i>SCROLL TO EXPLORE</button>
+        <span>DHULIKHEL · NEPAL</span>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         ABOUT
+         ============================================================ -->
+    <section id="about" class="about">
+      <div class="about-bg-text" aria-hidden="true">PRAWESH</div>
       <div class="wrap">
-        <div class="hero-layout">
-          <!-- Left: Sand Panel (max 560px, radius 16px) with H1, lead, status, and actions -->
-          <div class="hero-copy paper-panel reveal-on-scroll">
-            <div class="sheet-label mono">01 / geomatics · nepal</div>
-            <h1>Mapping the world.<br>Building <em>what’s next.</em></h1>
-            <p class="hero-lead">I’m Prawesh Ojha — a Geomatics Engineering student exploring the intersection of <strong>geospatial technology, AI, and real-world problem solving.</strong></p>
-            <div class="hero-status mono">
-              <span class="status-dot" aria-hidden="true"></span> open to internships and collaboration
-            </div>
-            <div class="hero-actions">
-              <a class="btn-survey btn-primary" href="#work">Explore my work ↘</a>
-              <a class="btn-survey btn-secondary" href="#contact">Get in touch</a>
-            </div>
-          </div>
-
-          <!-- Right: Instrument Dial Globe (380-420px) with thin sand rings, crosshairs & caption -->
-          <div class="hero-art reveal-on-scroll" aria-label="Instrument dial with 3D Earth globe">
-            <div class="dial-wrapper">
-              <!-- Thin Sand Dashed & Solid Ring Bezel SVG (90s rotation) -->
-              <svg class="dial-bezel-svg" viewBox="0 0 400 400" aria-hidden="true">
-                <circle cx="200" cy="200" r="192" fill="none" stroke="rgba(20, 38, 28, 0.35)" stroke-width="1.2" stroke-dasharray="4 4" />
-                <circle cx="200" cy="200" r="182" fill="none" stroke="rgba(20, 38, 28, 0.2)" stroke-width="0.8" />
-                <!-- 72 graduation ticks generated symmetrically at 5-degree intervals -->
-                <g stroke="rgba(20, 38, 28, 0.5)">
-                  <!-- Cardinal Ticks (0, 90, 180, 270) -->
-                  <line x1="200" y1="8" x2="200" y2="22" stroke-width="2" />
-                  <line x1="200" y1="378" x2="200" y2="392" stroke-width="2" />
-                  <line x1="8" y1="200" x2="22" y2="200" stroke-width="2" />
-                  <line x1="378" y1="200" x2="392" y2="200" stroke-width="2" />
-                  <!-- 30-deg ticks -->
-                  <g stroke-width="1.2">
-                    <line x1="296" y1="34" x2="288" y2="47" />
-                    <line x1="366" y1="104" x2="353" y2="112" />
-                    <line x1="366" y1="296" x2="353" y2="288" />
-                    <line x1="296" y1="366" x2="288" y2="353" />
-                    <line x1="104" y1="366" x2="112" y2="353" />
-                    <line x1="34" y1="296" x2="47" y2="288" />
-                    <line x1="34" y1="104" x2="47" y2="112" />
-                    <line x1="104" y1="34" x2="112" y2="47" />
-                  </g>
-                  <!-- 15-deg intermediate ticks -->
-                  <g stroke-width="0.8" stroke="rgba(20, 38, 28, 0.3)">
-                    <line x1="249" y1="14" x2="246" y2="25" />
-                    <line x1="335" y1="65" x2="328" y2="73" />
-                    <line x1="386" y1="151" x2="375" y2="154" />
-                    <line x1="386" y1="249" x2="375" y2="246" />
-                    <line x1="335" y1="335" x2="328" y2="327" />
-                    <line x1="249" y1="386" x2="246" y2="375" />
-                    <line x1="151" y1="386" x2="154" y2="375" />
-                    <line x1="65" y1="335" x2="72" y2="327" />
-                    <line x1="14" y1="249" x2="25" y2="246" />
-                    <line x1="14" y1="151" x2="25" y2="154" />
-                    <line x1="65" y1="65" x2="72" y2="73" />
-                    <line x1="151" y1="14" x2="154" y2="25" />
-                  </g>
-                </g>
-                <!-- North Triangle in Ochre on Bezel -->
-                <polygon points="200,8 194,22 206,22" fill="#D97706" stroke="#14261C" stroke-width="1" />
-                <text x="200" y="34" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#14261C">N</text>
-              </svg>
-
-              <!-- 0.8px Ochre Crosshair Lines Through Dial Center -->
-              <div class="dial-crosshair-h" aria-hidden="true"></div>
-              <div class="dial-crosshair-v" aria-hidden="true"></div>
-
-              <!-- Globe, Real Slippy Map & Workstation Container: Three.js & Leaflet -->
-              <div class="globe-wrapper" id="globe-container">
-                <canvas id="earth-canvas" class="cobe-canvas" width="1000" height="1000" aria-label="3D Earth globe with real coordinates and geodetic graticule"></canvas>
-                <div id="interactive-map" class="interactive-map is-hidden" aria-label="Real Interactive Map of Dhulikhel & Kathmandu University"></div>
-                <canvas id="workstation-canvas" class="cobe-canvas is-hidden" width="1000" height="1000" aria-label="3D Survey Workstation Computer Model"></canvas>
-                <noscript><img src="img/hero_globe.jpg" alt="Geomatics Globe" class="hero-globe-img"></noscript>
-
-                <!-- Minimal Zoom Controls on Dial Frame -->
-                <div class="dial-zoom-controls" aria-label="Globe & Map Zoom Controls">
-                  <button type="button" class="dial-zoom-btn" id="btn-zoom-in" title="Zoom in (+)">+</button>
-                  <button type="button" class="dial-zoom-btn" id="btn-zoom-out" title="Zoom out (−)">−</button>
-                  <button type="button" class="dial-zoom-btn" id="btn-zoom-reset" title="Dhulikhel / Reset View">⊙</button>
-                </div>
-
-                <!-- Nepal Surveyor Pin Marker with Gentle Pulsing Ring -->
-                <div class="dial-pin-callout mono" id="dial-pin-callout" aria-hidden="true">
-                  <span class="pin-marker-pulse"></span>
-                  <span class="pin-label">▲ click globe to zoom dhulikhel</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Under the dial: Sand caption with instrument mode switcher -->
-            <div class="dial-caption paper-panel mono">
-              <span class="dial-caption-text" id="dial-mode-text">fig. 1 · 3d geodetic earth globe · [click globe to zoom into dhulikhel map]</span>
-              <div class="dial-mode-toggle" role="group" aria-label="Instrument View Mode">
-                <button class="dial-mode-btn is-active" id="btn-mode-globe" type="button" title="View 3D Earth Globe">01 3d globe</button>
-                <span class="dial-mode-sep">/</span>
-                <button class="dial-mode-btn" id="btn-mode-map" type="button" title="View Real Interactive Map of Dhulikhel & KU">02 dhulikhel map</button>
-                <span class="dial-mode-sep">/</span>
-                <button class="dial-mode-btn" id="btn-layer-sat" type="button" title="Toggle Satellite Layer">satellite</button>
-                <span class="dial-mode-sep">/</span>
-                <button class="dial-mode-btn" id="btn-layer-osm" type="button" title="Toggle Streets Layer">streets</button>
-                <span class="dial-mode-sep">/</span>
-                <button class="dial-mode-btn" id="btn-mode-pc" type="button" title="View 3D Survey Workstation">03 workstation</button>
-              </div>
-            </div>
-          </div>
+        <div class="about-topline mono reveal">
+          <span>01 / ABOUT</span>
+          <span>KATHMANDU UNIVERSITY · GEOMATICS ENGINEERING</span>
         </div>
+        <h2 class="about-statement" aria-label="Geomatics meets Intelligence.">
+          <span class="stmt-line"><span class="stmt-inner">GEOMATICS</span></span>
+          <span class="stmt-line stmt-meets"><em class="stmt-inner">meets</em></span>
+          <span class="stmt-line stmt-accent"><span class="stmt-inner">INTELLIGENCE.</span></span>
+        </h2>
 
-        <!-- Bottom of the Hero: Ruled 4-cell sand strip (GIS / AI/ML / RS / GNSS) -->
-        <div class="hero-strip paper-panel reveal-on-scroll">
-          <div class="hero-strip-grid">
-            <div class="strip-cell">
-              <span class="strip-num mono">01</span>
-              <div class="strip-content">
-                <span class="strip-title">GIS</span>
-                <span class="strip-sub mono">spatial analysis</span>
-              </div>
-            </div>
-            <div class="strip-cell">
-              <span class="strip-num mono">02</span>
-              <div class="strip-content">
-                <span class="strip-title">AI/ML</span>
-                <span class="strip-sub mono">applied innovation</span>
-              </div>
-            </div>
-            <div class="strip-cell">
-              <span class="strip-num mono">03</span>
-              <div class="strip-content">
-                <span class="strip-title">RS</span>
-                <span class="strip-sub mono">earth observation</span>
-              </div>
-            </div>
-            <div class="strip-cell">
-              <span class="strip-num mono">04</span>
-              <div class="strip-content">
-                <span class="strip-title">GNSS</span>
-                <span class="strip-sub mono">positioning & surveying</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    
-    <!-- (4) Infinite Skills Marquee (Continuous 60fps Geospatial and AI Tech Ticker) -->
-    <div class="skills-marquee-section" aria-label="Geospatial Engineering and AI Technologies">
-      <div class="skills-marquee-track">
-        <div class="skills-marquee-group">
-          <span class="marquee-item"><span class="m-dot"></span>QGIS & GRASS GIS</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Python Geospatial (GeoPandas · Rasterio)</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>PyTorch & Geospatial AI</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Remote Sensing (Sentinel-2 · Landsat)</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>LiDAR Point Cloud Processing</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>UAV Drone Photogrammetry</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Leaflet & Three.js WebGIS</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>PostGIS & Spatial SQL</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>GNSS Geodetic Surveying</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Disaster Resilience Modeling</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Google Earth Engine</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Kathmandu University / Banepa</span>
-          <span class="marquee-sep">/</span>
-        </div>
-        <div class="skills-marquee-group" aria-hidden="true">
-          <span class="marquee-item"><span class="m-dot"></span>QGIS & GRASS GIS</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Python Geospatial (GeoPandas · Rasterio)</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>PyTorch & Geospatial AI</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Remote Sensing (Sentinel-2 · Landsat)</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>LiDAR Point Cloud Processing</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>UAV Drone Photogrammetry</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Leaflet & Three.js WebGIS</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>PostGIS & Spatial SQL</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>GNSS Geodetic Surveying</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Disaster Resilience Modeling</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Google Earth Engine</span>
-          <span class="marquee-sep">/</span>
-          <span class="marquee-item"><span class="m-dot"></span>Kathmandu University / Banepa</span>
-          <span class="marquee-sep">/</span>
-        </div>
-      </div>
-    </div>
-
-<!-- ABOUT SECTION (Sheet 02/05) -->
-    <section class="section wrap" id="about">
-      <div class="paper-panel about-panel reveal-on-scroll">
-        <div class="sheet-label mono">02 / about me</div>
-        <div class="section-title-wrap">
-          <h2>Curious by nature.<br>Driven to <em>build.</em></h2>
-          <!-- Cartographic divider: Scale bar + North arrow -->
-          <div class="carto-divider" aria-hidden="true">
-            <div class="scale-bar"><span>0</span><span>25m</span><span>50m</span><span>100m</span></div>
-            <div class="north-arrow"><span class="signal-tri">▲</span> N</div>
-          </div>
-        </div>
         <div class="about-grid">
-          <div class="about-text">
-            <p class="large-copy">I’m studying how we measure, understand, and improve the world through location-based data.</p>
-            <p>My interests sit where geomatics meets software and intelligent systems: using GIS, remote sensing, spatial analysis, and AI to turn complex information into useful tools. I’m especially interested in disaster resilience, safer mobility, and evidence-led decisions for Nepal’s challenging landscapes.</p>
-            <p>I enjoy learning by building — testing ideas, working through technical problems, and collaborating with people who want to make something meaningful.</p>
-            <div class="interest-tags mono">
-              <span>geospatial ai</span>
-              <span>gis & remote sensing</span>
-              <span>disaster resilience</span>
-              <span>spatial data science</span>
-              <span>webgis</span>
+          <figure class="about-portrait reveal">
+            <div class="about-portrait-frame" id="about-portrait">
+              <div class="about-portrait-bg" aria-hidden="true">
+                <span class="apb-grid"></span>
+                <span class="apb-ring"></span>
+                <span class="apb-initials">PO</span>
+              </div>
+              <img src="img/photos/cut/cutout-about.png" alt="Portrait of Prawesh Ojha" width="700" height="900" loading="lazy" decoding="async" draggable="false">
+              <span class="portrait-tag mono">fig. 01 · surveyor</span>
+            </div>
+            <figcaption class="mono">PRAWESH OJHA / PORTRAIT · DHULIKHEL, NP</figcaption>
+          </figure>
+
+          <div class="about-copy">
+            <p class="about-lead reveal">I’m studying how we measure, understand, and improve the world through location-based data.</p>
+            <p class="reveal">My interests sit where geomatics meets software and intelligent systems: using GIS, remote sensing, spatial analysis, and AI to turn complex information into useful tools. I’m especially interested in disaster resilience, safer mobility, and evidence-led decisions for Nepal’s challenging landscapes.</p>
+            <p class="reveal">I enjoy learning by building — testing ideas, working through technical problems, and collaborating with people who want to make something meaningful.</p>
+            <p class="about-strong reveal">Curious by nature. Driven to build.</p>
+
+            <div class="about-tags reveal" aria-label="Interests">
+              <span class="mono">geospatial ai</span>
+              <span class="mono">gis &amp; remote sensing</span>
+              <span class="mono">disaster resilience</span>
+              <span class="mono">spatial data science</span>
+              <span class="mono">webgis</span>
+            </div>
+
+            <div class="about-stats reveal">
+              <div class="stat">
+                <span class="stat-num" data-count="3">00</span>
+                <span class="stat-lbl mono">PROJECTS BUILT</span>
+              </div>
+              <div class="stat">
+                <span class="stat-num" data-count="4">00</span>
+                <span class="stat-lbl mono">FOCUS DOMAINS</span>
+              </div>
+              <div class="stat">
+                <span class="stat-num" data-count="1">00</span>
+                <span class="stat-lbl mono">FIRST PRIZE</span>
+              </div>
+              <div class="stat">
+                <span class="stat-num" data-count="1450" data-suffix="m">0000</span>
+                <span class="stat-lbl mono">DHULIKHEL ELEV.</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SELECTED WORK SECTION (Sheet 03/05) -->
-    <section class="section wrap" id="work">
-      <div class="sheet-label mono">03 / selected work</div>
-      <div class="section-title-wrap">
-        <h2>Ideas with <em>real-world</em> purpose.</h2>
-        <p class="section-lead">A selection of project directions and technical work across geospatial analysis, routing, and risk-informed decision-making.</p>
-      </div>
-
-      <div class="plates-grid">
-        <!-- Plate 01: ResQ AI / SafeRoute -->
-        <article class="plate-card paper-panel reveal-on-scroll">
-          <div class="plate-crop-tl"></div><div class="plate-crop-tr"></div>
-          <div class="plate-crop-bl"></div><div class="plate-crop-br"></div>
-          <div class="plate-header mono">
-            <span>plate 01 · routing & hazard mcdm</span>
-            <span class="rubber-stamp">in development</span>
-          </div>
-          <div class="plate-visual">
-            <!-- Contour Line SVG illustration (stroke --contour) -->
-            <svg viewBox="0 0 640 240" class="contour-svg" role="img" aria-label="Contour lines and emergency routing path">
-              <defs>
-                <pattern id="surveygrid" width="30" height="30" patternUnits="userSpaceOnUse">
-                  <path d="M30 0H0V30" fill="none" stroke="rgba(22, 101, 52, 0.25)" stroke-width="0.5"/>
-                </pattern>
-              </defs>
-              <rect width="640" height="240" fill="url(#surveygrid)" />
-              <!-- Topographic Contours in --contour -->
-              <path d="M0 190 Q120 110 240 160 T480 120 T640 150" fill="none" stroke="rgba(22, 101, 52, 0.45)" stroke-width="1.2"/>
-              <path d="M0 160 Q130 90 260 140 T500 100 T640 130" fill="none" stroke="rgba(22, 101, 52, 0.45)" stroke-width="1.2"/>
-              <path d="M0 130 Q140 70 280 120 T520 80 T640 110" fill="none" stroke="rgba(22, 101, 52, 0.45)" stroke-width="1.2"/>
-              <path d="M0 100 Q150 50 300 100 T540 60 T640 90" fill="none" stroke="rgba(22, 101, 52, 0.45)" stroke-width="1.2" stroke-dasharray="4 4"/>
-              <!-- Hazard zone contour hatch in Ochre-text -->
-              <path d="M120 220 Q200 140 320 180 T560 140" fill="none" stroke="#B45309" stroke-width="1" stroke-dasharray="2 3" opacity="0.7"/>
-              <!-- Planned Route line in Ochre -->
-              <path d="M60 210 Q140 180 220 170 T360 110 T540 60" fill="none" stroke="#D97706" stroke-width="2.5"/>
-              <circle cx="60" cy="210" r="4.5" fill="#14261C" stroke="#D97706" stroke-width="2"/>
-              <circle cx="540" cy="60" r="4.5" fill="#D97706" stroke="#14261C" stroke-width="2"/>
-              <g fill="#14261C" font-family="'JetBrains Mono', monospace" font-size="10">
-                <text x="40" y="230">pt. a [origin]</text>
-                <text x="500" y="50">pt. b [safe zone]</text>
-                <text x="240" y="100" fill="#B45309">elevation contour · 1450m</text>
-              </g>
-            </svg>
-          </div>
-          <div class="plate-body">
-            <h3><span class="signal-tri">▲</span> <a href="https://github.com/Praweshojha/SafeRouteNepal" target="_blank" rel="noopener noreferrer">ResQ AI / SafeRoute ↗</a></h3>
-            <p>A risk-aware emergency routing concept combining road-network data with terrain and hazard information to explore safer routes during emergencies in Nepal.</p>
-            <div class="tech-tags mono">
-              <span>openstreetmap</span>
-              <span>osrm</span>
-              <span>dem</span>
-              <span>mcdm</span>
-            </div>
-          </div>
-        </article>
-
-        <!-- Plate 02: GeoSurveyAssistant -->
-        <article class="plate-card paper-panel reveal-on-scroll">
-          <div class="plate-crop-tl"></div><div class="plate-crop-tr"></div>
-          <div class="plate-crop-bl"></div><div class="plate-crop-br"></div>
-          <div class="plate-header mono">
-            <span>plate 02 · desktop geomatics tool</span>
-            <span class="rubber-stamp">complete</span>
-          </div>
-          <div class="plate-visual">
-            <svg viewBox="0 0 320 180" class="contour-svg" role="img" aria-label="Surveying grid and coordinate system diagram">
-              <rect width="320" height="180" fill="#F0EADB" />
-              <circle cx="160" cy="90" r="60" fill="none" stroke="rgba(22, 101, 52, 0.4)" stroke-width="1.2" stroke-dasharray="3 3"/>
-              <circle cx="160" cy="90" r="40" fill="none" stroke="#14261C" stroke-width="1"/>
-              <line x1="80" y1="90" x2="240" y2="90" stroke="#14261C" stroke-width="1" />
-              <line x1="160" y1="20" x2="160" y2="160" stroke="#14261C" stroke-width="1" />
-              <circle cx="160" cy="90" r="3.5" fill="#D97706" />
-              <g fill="#14261C" font-family="'JetBrains Mono', monospace" font-size="9">
-                <text x="170" y="85">station 01</text>
-                <text x="170" y="105" fill="#5B6A60">27.6195°N</text>
-              </g>
-            </svg>
-          </div>
-          <div class="plate-body">
-            <h3><span class="signal-tri">▲</span> <a href="https://github.com/Praweshojha/GeoSurveyAssistant" target="_blank" rel="noopener noreferrer">GeoSurveyAssistant ↗</a></h3>
-            <p>A desktop application for geomatics engineering designed to assist with spatial data, surveying workflows, and coordinate system management.</p>
-            <div class="tech-tags mono">
-              <span>java</span>
-              <span>swing</span>
-              <span>spatial data</span>
-            </div>
-          </div>
-        </article>
-
-        <!-- Plate 03: WordQuest -->
-        <article class="plate-card paper-panel reveal-on-scroll">
-          <div class="plate-crop-tl"></div><div class="plate-crop-tr"></div>
-          <div class="plate-crop-bl"></div><div class="plate-crop-br"></div>
-          <div class="plate-header mono">
-            <span>plate 03 · algorithmic logic puzzle</span>
-            <span class="rubber-stamp">complete</span>
-          </div>
-          <div class="plate-visual">
-            <svg viewBox="0 0 320 180" class="contour-svg" role="img" aria-label="Logic grid and algorithm matrix">
-              <rect width="320" height="180" fill="#F0EADB" />
-              <g stroke="rgba(22, 101, 52, 0.35)" stroke-width="1">
-                <rect x="50" y="35" width="220" height="110" fill="none"/>
-                <line x1="50" y1="72" x2="270" y2="72"/>
-                <line x1="50" y1="108" x2="270" y2="108"/>
-                <line x1="105" y1="35" x2="105" y2="145"/>
-                <line x1="160" y1="35" x2="160" y2="145"/>
-                <line x1="215" y1="35" x2="215" y2="145"/>
-              </g>
-              <rect x="105" y="72" width="55" height="36" fill="#D97706" opacity="0.85"/>
-              <g fill="#14261C" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="600" text-anchor="middle">
-                <text x="132" y="95">W</text>
-                <text x="187" y="95">O</text>
-                <text x="242" y="95">R</text>
-                <text x="77" y="95">Q</text>
-              </g>
-            </svg>
-          </div>
-          <div class="plate-body">
-            <h3><span class="signal-tri">▲</span> <a href="https://github.com/Praweshojha/WordQuest" target="_blank" rel="noopener noreferrer">WordQuest ↗</a></h3>
-            <p>A polished Java desktop word puzzle game featuring 5 unique modes, 3 difficulty levels, real-time scoring, and persistent SQLite leaderboard tracking.</p>
-            <div class="tech-tags mono">
-              <span>java</span>
-              <span>sqlite</span>
-              <span>jdbc</span>
-              <span>algorithms</span>
-            </div>
-          </div>
-        </article>
-      </div>
-      <p class="project-note mono">plate status note: concepts and field research are stated transparently as prototypes in development.</p>
-    </section>
-
-    <!-- JOURNEY & RECOGNITION SECTION (Sheet 04/05) — RULED TABLE -->
-    <section class="section wrap" id="journey">
-      <div class="sheet-label mono">04 / journey & recognition</div>
-      <div class="section-title-wrap">
-        <h2>Learning, competing, <em>growing.</em></h2>
-        <p class="section-lead">Building experience through engineering, teamwork, competitions, and student leadership.</p>
-      </div>
-
-      <!-- Ruled Table Layout Inside One Sand Panel -->
-      <div class="journey-table-panel paper-panel reveal-on-scroll">
-        <div class="journey-table">
-          <div class="journey-row">
-            <div class="journey-cell-date mono">2026 · record 01</div>
-            <div class="journey-cell-main">
-              <h3 class="journey-title">AI/ML Competition</h3>
-              <p class="journey-desc">Awarded first prize for developing an innovative modelling solution in a competitive technical event.</p>
-            </div>
-            <div class="journey-cell-badge mono">
-              <span class="rubber-stamp">1st prize</span>
-            </div>
-          </div>
-
-          <div class="journey-row">
-            <div class="journey-cell-date mono">jul 2026 · record 02</div>
-            <div class="journey-cell-main">
-              <h3 class="journey-title">Technical Innovation</h3>
-              <p class="journey-desc">Recognized for developing and presenting a successful technical solution during a major tech event.</p>
-            </div>
-            <div class="journey-cell-badge mono">
-              <span class="rubber-stamp">achievement</span>
-            </div>
-          </div>
-
-          <div class="journey-row">
-            <div class="journey-cell-date mono">2025–26 · record 03</div>
-            <div class="journey-cell-main">
-              <h3 class="journey-title">Student Leadership</h3>
-              <p class="journey-desc">Elected to an executive role to organize, manage, and coordinate student activities and department events.</p>
-            </div>
-            <div class="journey-cell-badge mono">
-              <span class="rubber-stamp">coordinator</span>
-            </div>
-          </div>
-
-          <!-- Education Record in Ruled Table -->
-          <div class="journey-row journey-edu-row">
-            <div class="journey-cell-date mono">academic record</div>
-            <div class="journey-cell-main">
-              <h3 class="journey-title">Kathmandu University</h3>
-              <p class="journey-desc">Bachelor’s studies in Geomatics Engineering · Dhulikhel, Nepal</p>
-            </div>
-            <div class="journey-cell-badge mono">
-              <span class="status-badge-ink">geomatics eng.</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- EXPLORATION & WHAT I'M EXPLORING (One Sand Panel, Ruled Rows) -->
-    <section class="section wrap future-section">
-      <div class="paper-panel reveal-on-scroll">
-        <div class="sheet-label mono">05 / what i'm exploring</div>
-        <div class="future-grid">
+    <!-- ============================================================
+         WORK / PROJECTS
+         ============================================================ -->
+    <section id="work" class="work">
+      <div class="wrap">
+        <header class="sec-head">
           <div>
-            <h2>Big problems need<br>better spatial <em>thinking.</em></h2>
+            <div class="sec-topline mono reveal"><span>02 / SELECTED WORK</span><span>03 PROJECTS · 2025—2026</span></div>
+            <h2 class="sec-title reveal">PROJECTS<span class="amber">.</span></h2>
           </div>
-          <div class="future-list mono">
-            <div class="future-row">
-              <span class="row-num">01</span>
-              <div class="future-info">
-                <b class="future-title">Geospatial AI</b>
-                <small class="future-sub">turning spatial data into actionable insights.</small>
+          <p class="sec-note reveal">Ideas with real-world purpose — across geospatial analysis, routing, and risk-informed decision-making.</p>
+        </header>
+
+        <div class="project-list" id="project-list">
+          <button class="project-row reveal" type="button" data-project="resq" aria-haspopup="dialog">
+            <span class="project-index mono">01</span>
+            <span class="project-main">
+              <span class="project-title">ResQ AI / SafeRoute</span>
+              <span class="project-meta mono">routing &amp; hazard mcdm · <i class="status-dev">in development</i></span>
+            </span>
+            <span class="project-arrow" aria-hidden="true">↗</span>
+          </button>
+
+          <button class="project-row reveal" type="button" data-project="geosurvey" aria-haspopup="dialog">
+            <span class="project-index mono">02</span>
+            <span class="project-main">
+              <span class="project-title">GeoSurveyAssistant</span>
+              <span class="project-meta mono">desktop geomatics tool · <i class="status-done">complete</i></span>
+            </span>
+            <span class="project-arrow" aria-hidden="true">↗</span>
+          </button>
+
+          <button class="project-row reveal" type="button" data-project="wordquest" aria-haspopup="dialog">
+            <span class="project-index mono">03</span>
+            <span class="project-main">
+              <span class="project-title">WordQuest</span>
+              <span class="project-meta mono">algorithmic logic puzzle · <i class="status-done">complete</i></span>
+            </span>
+            <span class="project-arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
+
+        <p class="work-note mono reveal">plate status note: concepts and field research are stated transparently as prototypes in development.</p>
+      </div>
+
+      <!-- Floating hover preview -->
+      <div class="project-preview" id="project-preview" aria-hidden="true">
+        <div class="project-preview-visual" id="project-preview-visual"></div>
+        <div class="project-preview-cap mono"><span id="project-preview-label">plate 01</span><span id="project-preview-status">in development</span></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         EXPERTISE — horizontal scroll
+         ============================================================ -->
+    <section id="expertise" class="expertise" aria-labelledby="expertise-title">
+      <div class="expertise-atmosphere" aria-hidden="true"></div>
+      <div class="expertise-inner" id="expertise-inner">
+        <header class="expertise-header wrap">
+          <div class="sec-topline mono reveal"><span>03 / TOOLKIT</span><span>DRAG / SCROLL →</span></div>
+          <h2 id="expertise-title" class="sec-title reveal">EXPERTISE<span class="amber">.</span></h2>
+          <p class="sec-note reveal">The disciplines I’m training in — from field instruments to neural networks.</p>
+        </header>
+
+        <div class="expertise-viewport" id="expertise-viewport">
+          <div class="expertise-track" id="expertise-track">
+            <article class="xcard" style="--accent:#e0a35a">
+              <header class="xcard-top"><span class="xcard-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15M9 3.236v15"/></svg>
+              </span><span class="mono">01 / 06</span></header>
+              <h3>GIS &amp; Spatial Analysis</h3>
+              <p>Turning raw location data into maps, models, and decisions.</p>
+              <ul>
+                <li>QGIS &amp; GRASS GIS</li>
+                <li>Python geospatial · GeoPandas · Rasterio</li>
+                <li>PostGIS &amp; spatial SQL</li>
+                <li>Cartography &amp; map design</li>
+                <li>Spatial analysis workflows</li>
+              </ul>
+              <footer class="xcard-foot mono"><span>SPATIAL CORE</span><i aria-hidden="true"></i></footer>
+            </article>
+
+            <article class="xcard" style="--accent:#8fae7a">
+              <header class="xcard-top"><span class="xcard-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg>
+              </span><span class="mono">02 / 06</span></header>
+              <h3>Remote Sensing &amp; Earth Observation</h3>
+              <p>Reading the planet from orbit, one pixel at a time.</p>
+              <ul>
+                <li>Sentinel-2 &amp; Landsat imagery</li>
+                <li>Google Earth Engine</li>
+                <li>DEM processing &amp; terrain analysis</li>
+                <li>Land use / land cover mapping</li>
+                <li>Image interpretation</li>
+              </ul>
+              <footer class="xcard-foot mono"><span>EARTH OBSERVATION</span><i aria-hidden="true"></i></footer>
+            </article>
+
+            <article class="xcard" style="--accent:#d9b26f">
+              <header class="xcard-top"><span class="xcard-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4c0 1.1-.5 2.1-1.2 2.8A4 4 0 0 1 16 12a4 4 0 0 1-4 4 4 4 0 0 1-4-4 4 4 0 0 1 1.2-3.2A4 4 0 0 1 8 6a4 4 0 0 1 4-4Z"/><path d="M12 16v6M8 20h8"/></svg>
+              </span><span class="mono">03 / 06</span></header>
+              <h3>Geospatial AI / ML</h3>
+              <p>Applied intelligence for spatial problems that matter.</p>
+              <ul>
+                <li>PyTorch &amp; geospatial AI</li>
+                <li>Applied modelling &amp; experimentation</li>
+                <li>Disaster resilience modelling</li>
+                <li>Spatial data science</li>
+                <li>Turning predictions into action</li>
+              </ul>
+              <footer class="xcard-foot mono"><span>APPLIED INNOVATION</span><i aria-hidden="true"></i></footer>
+            </article>
+
+            <article class="xcard" style="--accent:#7fb3ad">
+              <header class="xcard-top"><span class="xcard-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m16.24 7.76-1.8 5.41a2 2 0 0 1-1.27 1.27L7.76 16.24l1.8-5.41a2 2 0 0 1 1.27-1.27z"/></svg>
+              </span><span class="mono">04 / 06</span></header>
+              <h3>Surveying &amp; GNSS</h3>
+              <p>Measuring the ground truth with precision instruments.</p>
+              <ul>
+                <li>GNSS geodetic surveying</li>
+                <li>UAV drone photogrammetry</li>
+                <li>LiDAR point cloud processing</li>
+                <li>Positioning &amp; coordinate systems</li>
+                <li>Field data collection</li>
+              </ul>
+              <footer class="xcard-foot mono"><span>FIELD PRECISION</span><i aria-hidden="true"></i></footer>
+            </article>
+
+            <article class="xcard" style="--accent:#c98f6a">
+              <header class="xcard-top"><span class="xcard-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>
+              </span><span class="mono">05 / 06</span></header>
+              <h3>WebGIS &amp; Creative Development</h3>
+              <p>Making geospatial workflows accessible in the browser.</p>
+              <ul>
+                <li>Leaflet &amp; Three.js WebGIS</li>
+                <li>JavaScript · HTML · CSS</li>
+                <li>Interactive maps &amp; 3D globes</li>
+                <li>Data visualisation</li>
+                <li>Designed for real users</li>
+              </ul>
+              <footer class="xcard-foot mono"><span>BUILDING FOR THE WEB</span><i aria-hidden="true"></i></footer>
+            </article>
+
+            <article class="xcard" style="--accent:#a99bd6">
+              <header class="xcard-top"><span class="xcard-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+              </span><span class="mono">06 / 06</span></header>
+              <h3>Disaster Resilience</h3>
+              <p>Using spatial evidence to support safer communities.</p>
+              <ul>
+                <li>Risk-aware routing &amp; hazard MCDM</li>
+                <li>Mountain-region resilience</li>
+                <li>Safer mobility &amp; emergency access</li>
+                <li>Evidence-led decision tools</li>
+                <li>Nepal’s challenging landscapes</li>
+              </ul>
+              <footer class="xcard-foot mono"><span>REAL-WORLD IMPACT</span><i aria-hidden="true"></i></footer>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         EARTH, LIVE — interactive 3D globe / Dhulikhel map / workstation
+         ============================================================ -->
+    <section id="instrument" class="instrument" aria-labelledby="instrument-title">
+      <div class="wrap instrument-grid">
+        <div class="instrument-copy">
+          <div class="sec-topline mono reveal"><span>04 / EARTH, LIVE</span><span>WGS 84 · REAL COORDINATES</span></div>
+          <h2 id="instrument-title" class="sec-title reveal">SPIN THE <em>planet.</em></h2>
+          <p class="sec-note reveal">A real geodetic Earth, rendered live in your browser. Drag to rotate, zoom from orbit down to Dhulikhel &amp; Kathmandu University, then switch to a 3D survey workstation.</p>
+
+          <div class="mode-pills reveal" role="group" aria-label="Instrument view mode">
+            <button class="mode-pill is-active" id="btn-mode-globe" type="button">01 3D GLOBE</button>
+            <button class="mode-pill" id="btn-mode-map" type="button">02 LIVE MAP</button>
+            <button class="mode-pill" id="btn-mode-pc" type="button">03 WORKSTATION</button>
+          </div>
+
+          <div class="mode-pills mode-pills-sub reveal" role="group" aria-label="Map style">
+            <span class="mode-pills-label mono">MAP STYLE</span>
+            <button class="mode-pill is-active" type="button" data-map-style="dark">DARK</button>
+            <button class="mode-pill" type="button" data-map-style="liberty">STREETS</button>
+            <button class="mode-pill" type="button" data-map-style="satellite">SATELLITE</button>
+            <button class="mode-pill" type="button" data-map-style="bright">DAY</button>
+          </div>
+
+          <div class="instrument-caption mono">
+            <span class="caption-dot" aria-hidden="true"></span>
+            <span id="dial-mode-text">fig. 1 · 3d geodetic earth globe · [click globe to zoom into dhulikhel map]</span>
+          </div>
+
+          <div class="instrument-readout mono" id="map-readout">27.6195°N · 85.5385°E · 1,450 m</div>
+
+          <div class="instrument-actions reveal">
+            <button class="btn-amber" type="button" id="btn-expand-map" data-magnetic>
+              <span>EXPLORE FULL MAP</span><span class="btn-arrow" aria-hidden="true">⤢</span>
+            </button>
+          </div>
+
+          <div class="instrument-facts reveal">
+            <div><span class="mono">LAT</span><b>27.6195°N</b></div>
+            <div><span class="mono">LON</span><b>85.5385°E</b></div>
+            <div><span class="mono">ALT</span><b>1,450 m</b></div>
+          </div>
+        </div>
+
+        <div class="instrument-stage reveal">
+          <div class="dial-wrapper" id="instrument-dial">
+            <svg class="dial-bezel" viewBox="0 0 400 400" aria-hidden="true">
+              <circle cx="200" cy="200" r="194" fill="none" stroke="rgba(224,163,90,0.28)" stroke-width="1" stroke-dasharray="3 5"/>
+              <circle cx="200" cy="200" r="184" fill="none" stroke="rgba(239,233,223,0.12)" stroke-width="1"/>
+              <g stroke="rgba(224,163,90,0.55)" stroke-width="1.2">
+                <line x1="200" y1="6" x2="200" y2="20"/>
+                <line x1="200" y1="380" x2="200" y2="394"/>
+                <line x1="6" y1="200" x2="20" y2="200"/>
+                <line x1="380" y1="200" x2="394" y2="200"/>
+              </g>
+              <g stroke="rgba(239,233,223,0.28)" stroke-width="1">
+                <line x1="297" y1="33" x2="289" y2="46"/>
+                <line x1="367" y1="103" x2="354" y2="111"/>
+                <line x1="367" y1="297" x2="354" y2="289"/>
+                <line x1="297" y1="367" x2="289" y2="354"/>
+                <line x1="103" y1="367" x2="111" y2="354"/>
+                <line x1="33" y1="297" x2="46" y2="289"/>
+                <line x1="33" y1="103" x2="46" y2="111"/>
+                <line x1="103" y1="33" x2="111" y2="46"/>
+              </g>
+              <polygon points="200,6 194,20 206,20" fill="#e0a35a"/>
+              <text x="200" y="34" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#e0a35a">N</text>
+            </svg>
+            <div class="dial-crosshair-h" aria-hidden="true"></div>
+            <div class="dial-crosshair-v" aria-hidden="true"></div>
+
+            <div class="globe-wrapper" id="globe-container" data-lenis-prevent>
+              <canvas id="earth-canvas" class="cobe-canvas" width="1000" height="1000" aria-label="3D Earth globe with real coordinates and geodetic graticule"></canvas>
+              <div id="interactive-map" class="interactive-map is-hidden" aria-label="Real Interactive Map of Dhulikhel &amp; Kathmandu University" data-lenis-prevent></div>
+              <canvas id="workstation-canvas" class="cobe-canvas is-hidden" width="1000" height="1000" aria-label="3D Survey Workstation Computer Model"></canvas>
+              <noscript><img src="img/hero_globe.jpg" alt="Geomatics Globe" class="hero-globe-img"></noscript>
+
+              <div class="dial-zoom-controls" aria-label="Globe &amp; Map Zoom Controls">
+                <button type="button" class="dial-zoom-btn" id="btn-zoom-in" title="Zoom in (+)">+</button>
+                <button type="button" class="dial-zoom-btn" id="btn-zoom-out" title="Zoom out (−)">−</button>
+                <button type="button" class="dial-zoom-btn" id="btn-zoom-reset" title="Dhulikhel / Reset View">⊙</button>
               </div>
-            </div>
-            <div class="future-row">
-              <span class="row-num">02</span>
-              <div class="future-info">
-                <b class="future-title">Disaster risk & resilience</b>
-                <small class="future-sub">supporting safer communities in mountain regions.</small>
-              </div>
-            </div>
-            <div class="future-row">
-              <span class="row-num">03</span>
-              <div class="future-info">
-                <b class="future-title">Research & Earth observation</b>
-                <small class="future-sub">building a foundation for rigorous, useful research.</small>
-              </div>
-            </div>
-            <div class="future-row">
-              <span class="row-num">04</span>
-              <div class="future-info">
-                <b class="future-title">WebGIS & decision tools</b>
-                <small class="future-sub">making complex geospatial workflows accessible.</small>
+
+              <div class="dial-pin-callout mono" id="dial-pin-callout" aria-hidden="true">
+                <span class="pin-marker-pulse"></span>
+                <span class="pin-label">▲ click globe to zoom dhulikhel</span>
               </div>
             </div>
           </div>
@@ -541,135 +492,403 @@
       </div>
     </section>
 
-    <!-- CONTACT SECTION (Sheet 05/05): Ruled Title-Block Grid -->
-    <section class="section wrap contact-section" id="contact">
-      <div class="paper-panel contact-panel reveal-on-scroll">
-        <div class="sheet-label mono">06 / contact & inquiries</div>
-        <div class="contact-header">
-          <h2>Have a meaningful problem to solve?<br><em>Let’s talk.</em></h2>
-          <p class="contact-lead">I’m interested in internships, research opportunities, geospatial projects, and collaborations where technology can make a practical difference.</p>
-          <div class="contact-actions">
-            <a class="btn-survey btn-primary" href="mailto:ojhaprawesh@gmail.com">email me ↗</a>
-            <button class="btn-survey btn-secondary" id="copy-email-btn" type="button" aria-label="Copy email address to clipboard">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span id="copy-email-text">copy email</span>
-            </button>
-            <a class="btn-survey btn-secondary" href="https://github.com/Praweshojha" target="_blank" rel="noopener noreferrer">view github ↗</a>
-          </div>
-        </div>
+    <!-- ============================================================
+         OFF THE CLOCK — photos + coordinate lab
+         ============================================================ -->
+    <section id="play" class="play" aria-labelledby="play-title">
+      <div class="wrap">
+        <header class="play-header">
+          <div class="sec-topline mono reveal"><span>05 / OFF THE CLOCK</span><span>ARCHIVE · EXPERIMENTS</span></div>
+          <h2 id="play-title" class="reveal"><span>OFF</span><span class="play-the">the</span><span>CLOCK<span class="amber">.</span></span></h2>
+        </header>
 
-        <!-- Contact Layout: Direct Message Form & Title-Block Grid -->
-        <div class="contact-body-grid">
-          <!-- Direct Message Transmission Form -->
-          <form id="contact-form" class="contact-form" novalidate>
-            <div class="form-title mono">transmission / direct message form</div>
-            <!-- Anti-Spam Bot Honeypot (Hidden from humans, bots fill it out) -->
+        <div class="play-entries play-entries--solo">
+          <button class="play-entry play-entry--gallery reveal" type="button" id="open-gallery" aria-haspopup="dialog">
+            <div class="play-entry-copy">
+              <span class="mono">01 / OFF DUTY</span>
+              <h3>THROUGH<br><em>my</em> LENS.</h3>
+              <p>Two frames from life outside the survey sheet — the casual side and the formal side of the same person.</p>
+            </div>
+            <div class="play-collage play-collage--duo" aria-hidden="true">
+              <span><img src="img/photos/cut/cutout-1.png" alt="" loading="lazy" decoding="async"></span>
+              <span><img src="img/photos/cut/cutout-4.png" alt="" loading="lazy" decoding="async"></span>
+            </div>
+            <span class="play-arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         JOURNEY
+         ============================================================ -->
+    <section id="journey" class="journey" aria-labelledby="journey-title">
+      <div class="wrap">
+        <div class="sec-topline mono reveal"><span>06 / JOURNEY</span><span>LEARNING · COMPETING · GROWING</span></div>
+        <h2 id="journey-title" class="sec-title reveal">JOURNEY<span class="amber">.</span></h2>
+        <div class="journey-rule reveal" aria-hidden="true"></div>
+
+        <div class="journey-list">
+          <article class="journey-item reveal">
+            <div class="j-year mono">2026</div>
+            <div class="j-main">
+              <span class="j-stamp mono">1st prize</span>
+              <h3>AI/ML Competition</h3>
+              <p>Awarded first prize for developing an innovative modelling solution in a competitive technical event.</p>
+            </div>
+          </article>
+
+          <article class="journey-item reveal">
+            <div class="j-year mono">JUL 2026</div>
+            <div class="j-main">
+              <span class="j-stamp mono">achievement</span>
+              <h3>Technical Innovation</h3>
+              <p>Recognized for developing and presenting a successful technical solution during a major tech event.</p>
+            </div>
+          </article>
+
+          <article class="journey-item reveal">
+            <div class="j-year mono">2025—26</div>
+            <div class="j-main">
+              <span class="j-stamp mono">coordinator</span>
+              <h3>Student Leadership</h3>
+              <p>Elected to an executive role to organize, manage, and coordinate student activities and department events.</p>
+            </div>
+          </article>
+
+          <article class="journey-item reveal">
+            <div class="j-year mono">ACADEMIC</div>
+            <div class="j-main">
+              <span class="j-stamp mono">geomatics eng.</span>
+              <h3>Kathmandu University</h3>
+              <p>Bachelor’s studies in Geomatics Engineering · Dhulikhel, Nepal.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         CONTACT
+         ============================================================ -->
+    <section id="contact" class="contact" aria-labelledby="contact-title">
+      <div class="contact-ring ring-a" aria-hidden="true"></div>
+      <div class="contact-ring ring-b" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="sec-topline mono reveal"><span>07 / CONTACT</span><span>OPEN TO INTERNSHIPS &amp; COLLABORATION</span></div>
+        <h2 id="contact-title" class="contact-title">
+          <span class="ct-line"><span class="ct-inner">LET’S BUILD</span></span>
+          <span class="ct-line ct-indent"><span class="ct-inner">SOMETHING</span></span>
+          <span class="ct-line"><span class="ct-inner">WORTH <em>mapping.</em></span></span>
+        </h2>
+
+        <div class="contact-body">
+          <div class="contact-cta">
+            <p class="contact-lead reveal">I’m interested in internships, research opportunities, geospatial projects, and collaborations where technology can make a practical difference.</p>
+
+            <a class="contact-primary reveal" href="mailto:ojhaprawesh@gmail.com" data-magnetic>
+              <span class="contact-primary-label">EMAIL ME</span>
+              <span class="contact-primary-arrow" aria-hidden="true">↗</span>
+            </a>
+
+            <div class="contact-actions reveal">
+              <button class="chip-btn mono" id="copy-email-btn" type="button" aria-label="Copy email address to clipboard">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span id="copy-email-text">COPY EMAIL</span>
+              </button>
+              <a class="chip-btn mono" href="https://github.com/Praweshojha" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+              <a class="chip-btn mono" href="https://www.linkedin.com/in/prawesh-ojha-784a24263/" target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
+            </div>
+
+            <blockquote class="contact-quote reveal">
+              <p>“The map is not the territory — but a good map changes what you’re brave enough to explore.”</p>
+              <cite class="mono">— DHULIKHEL · 27.6195°N 85.5385°E</cite>
+            </blockquote>
+          </div>
+
+          <form id="contact-form" class="contact-form reveal" novalidate>
+            <div class="form-head mono"><span>TRANSMISSION / DIRECT MESSAGE</span><span>01—03</span></div>
             <div style="position: absolute; left: -9999px; opacity: 0; pointer-events: none;" aria-hidden="true">
               <label for="contact-website">Leave this field blank</label>
               <input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off">
             </div>
             <div class="form-group">
-              <label for="contact-name" class="mono form-label">01 / your name</label>
+              <label for="contact-name" class="mono form-label">01 / YOUR NAME</label>
               <input type="text" id="contact-name" name="name" required maxlength="100" placeholder="e.g. Maya Sharma" autocomplete="name" class="form-input">
             </div>
             <div class="form-group">
-              <label for="contact-email" class="mono form-label">02 / email address</label>
+              <label for="contact-email" class="mono form-label">02 / EMAIL ADDRESS</label>
               <input type="email" id="contact-email" name="email" required maxlength="254" placeholder="e.g. maya@example.com" autocomplete="email" class="form-input">
             </div>
             <div class="form-group">
-              <label for="contact-message" class="mono form-label">03 / inquiry or message</label>
+              <label for="contact-message" class="mono form-label">03 / INQUIRY OR MESSAGE</label>
               <textarea id="contact-message" name="message" required maxlength="3000" rows="4" placeholder="Write your message, project idea, or collaboration proposal..." class="form-input form-textarea"></textarea>
             </div>
-            <button type="submit" id="contact-submit-btn" class="btn-survey btn-primary form-submit">
-              <span>send message ↗</span>
+            <button type="submit" id="contact-submit-btn" class="btn-amber form-submit" data-magnetic>
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-label">SEND MESSAGE</span>
+              <span class="btn-arrow" aria-hidden="true">↗</span>
             </button>
             <div id="contact-status" class="form-status mono" role="status" aria-live="polite"></div>
           </form>
-
-          <!-- Ruled Title-Block Grid of Ruled Cells -->
-          <div class="contact-titleblock-grid" id="social-links-container">
-            <a class="tb-card" href="https://www.linkedin.com/in/prawesh-ojha-784a24263/" target="_blank" rel="noopener noreferrer">
-              <div class="tb-tag mono">field 01 · linkedin</div>
-              <div class="tb-val-serif">Prawesh Ojha ↗</div>
-            </a>
-            <a class="tb-card tb-email-card" href="mailto:ojhaprawesh@gmail.com" id="gmail-link">
-              <div class="tb-tag mono">field 02 · direct email</div>
-              <div class="tb-val-serif">ojhaprawesh@gmail.com ↗</div>
-              <span class="tb-sub mono">click to compose in mail app</span>
-            </a>
-            <a class="tb-card" href="https://github.com/Praweshojha" target="_blank" rel="noopener noreferrer">
-              <div class="tb-tag mono">field 03 · github repos</div>
-              <div class="tb-val-serif">Praweshojha ↗</div>
-            </a>
-            <div class="tb-card tb-info">
-              <div class="tb-tag mono">field 04 · based in</div>
-              <div class="tb-val-serif">Dhulikhel, Nepal</div>
-              <span class="tb-sub mono">27.62°N 85.54°E · ku</span>
-            </div>
-          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- FOOTER: Ruled Full-Width Sand Bar -->
-  <footer class="survey-footer">
-    <div class="wrap footer-grid mono">
-      <div class="f-col">
-        <span class="f-lbl">surveyor</span>
-        <b>Prawesh Ojha</b>
-      </div>
-      <div class="f-col">
-        <span class="f-lbl">spec / location</span>
-        <span>Geomatics × AI · Nepal</span>
-      </div>
-      <div class="f-col">
-        <span class="f-lbl">socials</span>
-        <div class="footer-links">
-          <a href="https://www.facebook.com/prawesh.ojha.2025" target="_blank" rel="noopener noreferrer">facebook ↗</a>
-          <a href="https://www.instagram.com/ojha_prawesh/" target="_blank" rel="noopener noreferrer">instagram ↗</a>
-        </div>
-      </div>
-      <div class="f-col f-right">
-        <a href="#home" class="back-top">back to top ↑</a>
-        <span class="copyright">© <span id="year"></span> prawesh ojha</span>
+  <!-- ============================================================
+       FOOTER
+       ============================================================ -->
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="footer-copy mono">PRAWESH OJHA © <span id="year">2026</span></p>
+      <nav class="footer-socials" aria-label="Social profiles">
+        <a href="mailto:ojhaprawesh@gmail.com" aria-label="Email" title="Email">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        </a>
+        <a href="https://github.com/Praweshojha" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        </a>
+        <a href="https://www.linkedin.com/in/prawesh-ojha-784a24263/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+        </a>
+        <a href="https://www.instagram.com/ojha_prawesh/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+        </a>
+        <a href="https://www.facebook.com/prawesh.ojha.2025" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+        </a>
+      </nav>
+      <div class="footer-right">
+        <p class="footer-tag mono">DESIGNED + ENGINEERED BY PRAWESH</p>
+        <button type="button" class="footer-egg mono" id="footer-egg" title="Don’t click this.">locate me</button>
       </div>
     </div>
   </footer>
 
-  <!-- Hanging Avatar (Dismissible) on Flagging Cord -->
-  <div id="avatar-drop" class="avatar-drop-wrapper">
-    <div class="avatar-swing">
-      <div class="rope"></div>
-      <div class="avatar-body">
-        <div class="speech-bubble mono" id="greeting-bubble">Hello, nice to meet you! 👋</div>
-        <div class="avatar-emoji" id="avatar-dismiss" title="Click to dismiss" role="button" tabindex="0" aria-label="Dismiss avatar">
-          <div class="avatar-photo-frame">
-            <img src="img/prawesh_avatar.jpg" alt="Prawesh Ojha" class="avatar-photo" width="76" height="76" loading="eager">
-            <span class="avatar-wave-badge" aria-hidden="true">👋</span>
-          </div>
+  <!-- Fixed video toggle -->
+  <button id="video-motion-toggle" class="video-toggle" aria-label="Pause background video" title="Pause background video">
+    <svg class="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="4" height="16" rx="1"/><rect x="15" y="4" width="4" height="16" rx="1"/></svg>
+    <svg class="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+  </button>
+
+  <!-- ============================================================
+       MODALS
+       ============================================================ -->
+  <!-- Project modal -->
+  <div class="modal" id="project-modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close project details">✕</button>
+      <div class="modal-visual" id="project-modal-visual"></div>
+      <div class="modal-body">
+        <div class="modal-topline mono"><span id="project-modal-label">plate 01</span><span class="modal-stamp" id="project-modal-status">in development</span></div>
+        <h3 id="project-modal-title">ResQ AI / SafeRoute</h3>
+        <p id="project-modal-desc"></p>
+        <ul class="modal-points" id="project-modal-points"></ul>
+        <div class="tech-tags mono" id="project-modal-tags"></div>
+        <a class="btn-amber modal-link" id="project-modal-link" href="#" target="_blank" rel="noopener noreferrer">
+          <span>VIEW ON GITHUB</span><span class="btn-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gallery lightbox -->
+  <div class="modal modal-gallery" id="gallery-modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="gallery-card" role="dialog" aria-modal="true" aria-label="Photo archive">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close photo archive">✕</button>
+      <div class="gallery-stage">
+        <span class="gallery-glow" aria-hidden="true"></span>
+        <span class="gallery-ring" aria-hidden="true"></span>
+        <img id="gallery-img" src="img/photos/cut/cutout-1.png" alt="Prawesh Ojha — field notes" width="602" height="1000">
+      </div>
+      <div class="gallery-side">
+        <div class="gallery-top mono"><span id="gallery-count">01 / 04</span><span>FIELD NOTES · ARCHIVE</span></div>
+        <h3 id="gallery-title">Off duty.</h3>
+        <p id="gallery-desc">A frame from life outside the survey sheet.</p>
+        <div class="gallery-thumbs" id="gallery-thumbs" role="group" aria-label="Choose photo"></div>
+        <div class="gallery-nav">
+          <button class="chip-btn mono" type="button" id="gallery-prev" aria-label="Previous photo">← PREV</button>
+          <button class="chip-btn mono" type="button" id="gallery-next" aria-label="Next photo">NEXT →</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Minimal 40px Sand Video Play/Pause Button (1px line border, 10px radius) -->
-  <button id="video-motion-toggle" class="survey-video-btn" aria-label="Pause background video" title="Pause background video">
-    <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="5" y="4" width="4" height="16" rx="1"/><rect x="15" y="4" width="4" height="16" rx="1"/></svg>
-    <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-  </button>
+  <!-- ============================================================
+       FULL MAP EXPLORER MODAL (MapLibre GL · vector + satellite)
+       ============================================================ -->
+  <div class="modal modal-map" id="map-modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="map-explorer" role="dialog" aria-modal="true" aria-labelledby="fm-title">
+      <button class="modal-close map-close" type="button" data-close-modal aria-label="Close map explorer">✕</button>
 
+      <div class="map-stage">
+        <div id="full-map" class="full-map" data-lenis-prevent></div>
+        <div class="map-vignette" aria-hidden="true"></div>
+
+        <div class="map-top mono">
+          <span class="map-top-pill"><i class="amber-dot"></i>LIVE VECTOR MAP · OPENFREEMAP + ESRI</span>
+          <span class="map-top-pill map-top-hint">DRAG TO PAN · SCROLL TO ZOOM · RIGHT-DRAG TO ROTATE</span>
+        </div>
+
+        <div class="map-style-bar" role="group" aria-label="Map style">
+          <button class="map-chip mono is-active" type="button" data-fm-style="dark">DARK</button>
+          <button class="map-chip mono" type="button" data-fm-style="liberty">STREETS</button>
+          <button class="map-chip mono" type="button" data-fm-style="satellite">SATELLITE</button>
+          <button class="map-chip mono" type="button" data-fm-style="bright">DAY</button>
+        </div>
+
+        <div class="map-ctrls" role="group" aria-label="Map controls">
+          <button class="map-ctrl" type="button" id="fm-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+          <button class="map-ctrl" type="button" id="fm-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+          <span class="map-ctrl-sep" aria-hidden="true"></span>
+          <button class="map-ctrl" type="button" id="fm-rotate" title="Rotate 45°" aria-label="Rotate map 45 degrees">⟳</button>
+          <button class="map-ctrl" type="button" id="fm-pitch-btn" title="Toggle 3D tilt" aria-label="Toggle 3D tilt">◢</button>
+          <span class="map-ctrl-sep" aria-hidden="true"></span>
+          <button class="map-ctrl" type="button" id="fm-reset" title="Reset to Dhulikhel" aria-label="Reset view">⌂</button>
+        </div>
+
+        <div class="map-telemetry mono">
+          <div><span>LAT</span><b id="fm-lat">27.6195° N</b></div>
+          <div><span>LNG</span><b id="fm-lng">85.5385° E</b></div>
+          <div><span>ZOOM</span><b id="fm-zoom">13.20</b></div>
+          <div><span>BRG</span><b id="fm-bearing">-20°</b></div>
+          <div><span>PITCH</span><b id="fm-pitch">46°</b></div>
+        </div>
+      </div>
+
+      <aside class="map-side">
+        <div class="map-side-top mono"><span>EARTH, LIVE / EXPLORER</span><span>WGS 84</span></div>
+        <h3 id="fm-title">Find your <em>place</em> on the map.</h3>
+        <p class="map-side-lead">A real, draggable vector map — pan, zoom to building level, tilt into 3D and fly between places that matter to this portfolio.</p>
+
+        <button class="btn-amber map-tour-btn" type="button" id="fm-tour">
+          <span>TAKE THE TOUR</span><span class="btn-arrow" aria-hidden="true">▶</span>
+        </button>
+
+        <div class="map-places" role="group" aria-label="Places">
+          <button class="place-btn" type="button" data-place="ku"><span class="mono">01</span><b>Kathmandu University</b><small class="mono">27.6195°N · 85.5385°E</small></button>
+          <button class="place-btn" type="button" data-place="dhulikhel"><span class="mono">02</span><b>Dhulikhel</b><small class="mono">1,450 m · Kavrepalanchok</small></button>
+          <button class="place-btn" type="button" data-place="banepa"><span class="mono">03</span><b>Banepa</b><small class="mono">27.6325°N · 85.5219°E</small></button>
+          <button class="place-btn" type="button" data-place="nagarkot"><span class="mono">04</span><b>Nagarkot</b><small class="mono">2,175 m ridge</small></button>
+          <button class="place-btn" type="button" data-place="kathmandu"><span class="mono">05</span><b>Kathmandu</b><small class="mono">Capital valley</small></button>
+          <button class="place-btn" type="button" data-place="everest"><span class="mono">06</span><b>Mount Everest</b><small class="mono">8,848.86 m</small></button>
+          <button class="place-btn" type="button" data-place="pokhara"><span class="mono">07</span><b>Pokhara</b><small class="mono">Annapurna gateway</small></button>
+          <button class="place-btn" type="button" data-place="lumbini"><span class="mono">08</span><b>Lumbini</b><small class="mono">Birthplace of the Buddha</small></button>
+        </div>
+
+        <p class="map-credit mono">Tiles: OpenFreeMap · OpenStreetMap contributors · Esri World Imagery</p>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Easter egg toast -->
+  <div class="egg-toast mono" id="egg-toast" role="status" aria-live="polite"></div>
+
+  <!-- ============================================================
+       PROJECT VISUAL TEMPLATES (cloned into preview + modal)
+       ============================================================ -->
+  <template id="tpl-resq">
+    <svg viewBox="0 0 640 300" class="proj-svg" role="img" aria-label="Contour lines and emergency routing path">
+      <defs>
+        <pattern id="surveygrid" width="30" height="30" patternUnits="userSpaceOnUse">
+          <path d="M30 0H0V30" fill="none" stroke="rgba(224,163,90,0.16)" stroke-width="0.5"/>
+        </pattern>
+      </defs>
+      <rect width="640" height="300" fill="url(#surveygrid)" />
+      <path d="M0 240 Q120 140 240 200 T480 150 T640 190" fill="none" stroke="rgba(224,163,90,0.38)" stroke-width="1.2"/>
+      <path d="M0 200 Q130 110 260 175 T500 125 T640 165" fill="none" stroke="rgba(224,163,90,0.38)" stroke-width="1.2"/>
+      <path d="M0 160 Q140 85 280 150 T520 100 T640 140" fill="none" stroke="rgba(224,163,90,0.38)" stroke-width="1.2"/>
+      <path d="M0 122 Q150 60 300 122 T540 76 T640 114" fill="none" stroke="rgba(239,233,223,0.22)" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <path d="M120 268 Q200 180 320 222 T560 176" fill="none" stroke="#c78b47" stroke-width="1" stroke-dasharray="2 3" opacity="0.7"/>
+      <path d="M60 262 Q140 228 220 212 T360 148 T540 78" fill="none" stroke="#e0a35a" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="60" cy="262" r="5" fill="#080808" stroke="#e0a35a" stroke-width="2"/>
+      <circle cx="540" cy="78" r="5" fill="#e0a35a" stroke="#080808" stroke-width="2"/>
+      <g fill="#efe9df" font-family="'JetBrains Mono', monospace" font-size="10">
+        <text x="36" y="286">pt. a [origin]</text>
+        <text x="494" y="62">pt. b [safe zone]</text>
+        <text x="240" y="118" fill="#e0a35a">elevation contour · 1450m</text>
+      </g>
+    </svg>
+  </template>
+
+  <template id="tpl-geosurvey">
+    <svg viewBox="0 0 640 300" class="proj-svg" role="img" aria-label="Surveying grid and coordinate system diagram">
+      <rect width="640" height="300" fill="rgba(239,233,223,0.02)"/>
+      <g stroke="rgba(224,163,90,0.14)" stroke-width="1">
+        <line x1="0" y1="60" x2="640" y2="60"/><line x1="0" y1="240" x2="640" y2="240"/>
+        <line x1="80" y1="0" x2="80" y2="300"/><line x1="560" y1="0" x2="560" y2="300"/>
+      </g>
+      <circle cx="320" cy="150" r="96" fill="none" stroke="rgba(224,163,90,0.4)" stroke-width="1.2" stroke-dasharray="3 4"/>
+      <circle cx="320" cy="150" r="64" fill="none" stroke="#efe9df" stroke-width="1.2"/>
+      <line x1="196" y1="150" x2="444" y2="150" stroke="#efe9df" stroke-width="1"/>
+      <line x1="320" y1="26" x2="320" y2="274" stroke="#efe9df" stroke-width="1"/>
+      <g>
+        <line x1="320" y1="150" x2="320" y2="54" stroke="#e0a35a" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M320 150 L320 54 A96 96 0 0 1 387 81 Z" fill="rgba(224,163,90,0.14)"/>
+      </g>
+      <circle cx="320" cy="150" r="6" fill="#e0a35a"/>
+      <g fill="#efe9df" font-family="'JetBrains Mono', monospace" font-size="10">
+        <text x="338" y="140">station 01</text>
+        <text x="338" y="160" fill="rgba(239,233,223,0.55)">27.6195°N</text>
+      </g>
+    </svg>
+  </template>
+
+  <template id="tpl-wordquest">
+    <svg viewBox="0 0 640 300" class="proj-svg" role="img" aria-label="Logic grid and algorithm matrix">
+      <rect width="640" height="300" fill="rgba(239,233,223,0.02)"/>
+      <g>
+        <rect x="90" y="66" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="182" y="66" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="274" y="66" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="366" y="66" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="458" y="66" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="90" y="126" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="182" y="126" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="274" y="126" width="84" height="52" rx="8" fill="#e0a35a" stroke="#c78b47"/>
+        <rect x="366" y="126" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="458" y="126" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="90" y="186" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="182" y="186" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="274" y="186" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="366" y="186" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+        <rect x="458" y="186" width="84" height="52" rx="8" fill="rgba(224,163,90,0.07)" stroke="rgba(224,163,90,0.3)"/>
+      </g>
+      <g fill="#efe9df" font-family="'JetBrains Mono', monospace" font-size="18" font-weight="600" text-anchor="middle">
+        <text x="132" y="160">Q</text>
+        <text x="224" y="160">W</text>
+        <text x="316" y="160" fill="#080808">O</text>
+        <text x="408" y="160">R</text>
+        <text x="500" y="160">D</text>
+      </g>
+    </svg>
+  </template>
+
+  <!-- Core 3D / GIS engines -->
   <script src="js/three.min.js"></script>
   <script src="js/OrbitControls.js"></script>
   <script src="js/GLTFLoader.js"></script>
-  <script src="js/leaflet.js"></script>
-  <script src="js/real_map.js?v=opt1"></script>
-  <script src="js/earth_globe.js?v=opt1"></script>
-  <script src="js/lidar_points.js?v=opt1"></script>
-  <script src="js/tilt.js?v=opt1"></script>
-  <script src="js/workstation.js?v=opt1"></script>
-    <script src="js/tsparticles.bundle.min.js"></script>
-  <script src="js/ambient_effects.js?v=opt1"></script>
-<script src="js/app.js?v=opt1"></script>
+  <script src="js/vendor/maplibre-gl-csp.js"></script>
+  <script src="js/earth_globe.js?v=dark2"></script>
+  <script src="js/earth_live.js?v=dark2"></script>
+  <script src="js/workstation.js?v=dark2"></script>
+
+  <!-- Motion stack (self-hosted, CSP-safe) -->
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/vendor/ScrollTrigger.min.js"></script>
+  <script src="js/vendor/SplitText.min.js"></script>
+  <script src="js/vendor/DrawSVGPlugin.min.js"></script>
+  <script src="js/vendor/MotionPathPlugin.min.js"></script>
+  <script src="js/vendor/lenis.min.js"></script>
+  <script src="js/vendor/motion.js"></script>
+  <script src="js/vendor/auto-animate.js"></script>
+
+  <!-- App + motion experience -->
+  <script src="js/app.js?v=dark2"></script>
+  <script src="js/experience.js?v=dark2"></script>
 </body>
 </html>

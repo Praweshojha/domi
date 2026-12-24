@@ -6,6 +6,8 @@
 
 ---
 
+> **2026 redesign — “Night Survey” edition.** The front end (`frontend/public/index.html`, `css/dark.css`, `js/experience.js`) is now a dark editorial, motion-first portfolio inspired by the sashankk.com.np reference: near-black `#080808` canvas, ivory type, warm amber accents, Syne + Instrument Serif + Allura + JetBrains Mono, “Hello.” loader, custom cursor, vertical scroll rail, cursive hero marquee + arch portrait, project rows with floating previews + detail modals, pinned horizontal Expertise rail, live 3D Earth/Map/Workstation instrument, “Off the Clock” photo lightbox + Coordinate Lab, timeline, giant contact headline with working form, and footer easter egg. Animation stack (all self-hosted in `js/vendor/`, CSP-safe): GSAP + ScrollTrigger + SplitText + DrawSVG + MotionPath, Lenis smooth scroll, Motion.dev helpers, AutoAnimate. The previous light “Terrain Tokens” layer lives on in `css/style.css` (kept for reference, no longer loaded). The 3D engines (`earth_globe.js`, `real_map.js`, `workstation.js`, `three.min.js`, `leaflet.js`) are unchanged and restyled via the new dark shell. Photos supplied by Prawesh live in `frontend/public/img/photos/`.
+
 ## 📖 Welcome to Your Website's Master Blueprint
 
 This document is your **complete, beginner-friendly, and permanent manual**. It explains in plain English exactly how your portfolio was built from scratch, what programming languages, libraries, and plugins power it, how every piece of technology functions, where your data goes, how security is handled, and how you can easily update it in the future.

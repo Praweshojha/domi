@@ -115,6 +115,7 @@
 
   function showPc() {
     isVisible = true;
+    window.__workstationActive = true;
     if (btnPc) btnPc.classList.add('is-active');
     if (btnGlobe) btnGlobe.classList.remove('is-active');
     if (btnMap) btnMap.classList.remove('is-active');
@@ -123,6 +124,8 @@
     if (interactiveMap) interactiveMap.classList.add('is-hidden');
     if (pinCallout) pinCallout.style.opacity = '0';
     if (zoomControls) zoomControls.style.display = 'none';
+    const dial = document.getElementById('instrument-dial');
+    if (dial) dial.classList.remove('is-map-mode');
 
     if (!isLoaded) {
       if (captionText) {
@@ -143,6 +146,7 @@
 
   function hidePc() {
     isVisible = false;
+    window.__workstationActive = false;
     if (btnPc) btnPc.classList.remove('is-active');
     if (canvas) canvas.classList.add('is-hidden');
     if (zoomControls) zoomControls.style.display = 'flex';
@@ -151,6 +155,7 @@
   if (btnPc) btnPc.addEventListener('click', showPc);
   if (btnGlobe) btnGlobe.addEventListener('click', hidePc);
   if (btnMap) btnMap.addEventListener('click', hidePc);
+  window.__stopWorkstation = hidePc;
 
   // Responsive Resize
   function onResize() {
